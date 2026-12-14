@@ -58,7 +58,8 @@ To add an app, create the matching folder in each of these places and add its `C
 
 ### Before the first release
 
-1. Create the GitHub repo `pebble-patches` and replace `OWNER` with your GitHub username in `patches/build.gradle.kts` and `.github/ISSUE_TEMPLATE/`.
+1. Enable GitHub Actions (Settings > Actions > General). They are off until the Pebble patch works, so no
+   release is published early.
 2. Enable Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
 3. Optional: run `./gradlew generateSigningKey`, commit `morphe-signing.pub`, and store `morphe-signing.key`
    as the `MORPHE_SIGNING_KEY` Actions secret.
