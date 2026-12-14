@@ -10,9 +10,9 @@ its ABI and density splits. Patch the full bundle (APKM/XAPK), not the base APK 
 |---|---|---|
 | 1 | Scaffold repo, build a test patch, check what breaks when the APK is re-signed | Done |
 | 1a | `GmsCore support` patch (fixes maps after re-signing) | Done; push notifications unverified |
-| 2 | Extension: `PebbleBridge` (PebbleKit Android 2, message encoding) | Not started |
+| 2 | Extension: `PebbleBridge` (PebbleKit Android 2, message encoding) | Done; sending untested until step 3 |
 | 3 | Bytecode hooks into UDisc's watch sync | Not started |
-| 4 | Manifest patch (PebbleKit 2 listener service) | Not started |
+| 4 | Manifest patch (PebbleKit 2 listener service) | Done |
 | 5 | Pebble watchapp (C) | Not started |
 | 6 | End-to-end test on Pebble Time and Time Round | Not started |
 
@@ -78,54 +78,84 @@ Obfuscated names below are specific to 24.3.4. Patches must find them with finge
 - **Paywall:** scores sync to watches only for UDisc Pro accounts, or for the one free watch round
   (`freeWatchScorecardId`). Our hook goes after that check, so we keep the same rules.
 
+## Extension design (step 2, done)
+
+Code: `extensions/udisc/src/main/java/app/pebblepatches/extension/`.
+
+- **`pebble/`: Java PebbleKit 2 client.** The official library is Kotlin with kotlinx.coroutines,
+  DataStore and Kermit, which would clash with the copies inside UDisc (UDisc keeps some `kotlin.*`
+  class names). The IPC is small, so it's reimplemented: bind to the Pebble app's
+  `io.rebble.pebblekit2.SEND_DATA_TO_WATCH` service and exchange Bundles through the
+  `UniversalRequestResponse` AIDL (copied unchanged, MIT). Dictionaries use PebbleKit 2's
+  `"<key>_TYPE"` / `"<key>_VALUE"` Bundle format. The Pebble app used is the first one that provides
+  the service; listener requests are only accepted from that app.
+- **`udisc/UDiscWatchManager`: reflection, no bytecode stubs.** Finds the `WatchScorecardManager` field
+  on `UDiscApplication` by type, and its methods by unique parameter types:
+  `(WatchPlatform)` = start, `(ScoreUpdate, WatchPlatform)` = update score, `(HoleUpdate)` = update hole.
+  Messages are built as JSON and converted with UDisc's own Gson (only `toJson(Object, Type)` and
+  `fromJson(String, Class)`, which UDisc calls itself), the same way its Wear OS service does.
+- **Starting sync:** UDisc only observes the active scorecard after a watch platform is started.
+  The bridge calls start with `WearOs` once `UDiscApplication.onCreate` finishes, if a Pebble app is
+  installed. Wear OS sends then fail quietly through GmsCore.
+- **Outgoing:** the scorecard is serialized like UDisc's Wear OS JSON and encoded by `ScorecardEncoder`.
+  Every message is a full snapshot including the current hole; only the latest pending one is sent,
+  and unchanged snapshots are skipped. Messages are only sent while the watchapp is open (known from
+  app-open events or any message from the watch).
+- **Auto-open:** `startApp` once per scorecard id (stored in SharedPreferences, so restarting UDisc
+  mid-round doesn't reopen it); `stopApp` when the round ends. `isAutoOpenEnabled()` will be replaced
+  by the patch option.
+- **Score 0:** UDisc passes `ScoreUpdate.score` straight to its repository without a special case, and
+  its Wear OS JSON uses `strokes = 0` for "no score", so 0 should clear. Confirm in step 6.
+
+Verified on the emulator with microPebble installed (no watch): `Pebble bridge started`, all three
+reflection lookups resolved.
+
 ## Hooks (step 3)
 
-1. **Outgoing scorecard:** in `transferScorecardToCompanionApps`, after the Pro check and before the
-   platform loop, call `PebbleBridge.onScorecard(ScorecardMessageExt)`. Match the method by its parameter
-   types, and find the insert point with a `Set.iterator()` instruction filter.
-2. **Outgoing hole change:** hook the manager's hole-change method so hole changes on the phone reach the watch.
-3. **Incoming calls:** the extension can't call obfuscated methods directly. It calls static stub methods
-   in the extension, and the patch rewrites each stub's body to call the real method found by its
-   fingerprint (for example, the interface method with parameters `(ScoreUpdate, WatchPlatform)`).
-4. **Manager lookup:** the same stub approach, reading the `UDiscApplication` field of type `WatchScorecardManager`.
-5. **Round start/end:** the extension detects the scorecard changing between "no round" and "active round"
-   in `onScorecard`, and opens or closes the watchapp.
+1. **Outgoing scorecard:** in `V(Context, ScorecardMessageExt, WearMessageType, Set)`
+   (`transferScorecardToCompanionApps`), after the Pro check and before the platform loop, call
+   `PebbleBridge.onScorecard(Object)`. Match the method by its parameter types, and find the insert
+   point with a `Set.iterator()` instruction filter.
+2. **Outgoing hole change:** at the start of the manager method that sends `PHONE_HOLE_UPDATE_MESSAGE`
+   (`o(int)` in 24.3.10), call `PebbleBridge.onPhoneHoleChanged(int)`. The watch only has a round after
+   the Pro-checked scorecard hook, so the hole hook needs no check of its own.
+3. **Auto-open option:** a patch option that makes `PebbleBridge.isAutoOpenEnabled()` return its value.
 
-Incoming score updates are passed as an existing `WatchPlatform` value, because adding an enum value
-is fragile. This only affects UDisc's own analytics.
+## Phone ↔ watch protocol
 
-## Phone ↔ watch protocol (draft)
-
-PebbleKit 2 messages (AppMessage dictionaries), addressed to the watchapp's UUID.
+PebbleKit 2 messages (AppMessage dictionaries) to watchapp UUID `1ca3b862-5d92-43cb-85e2-f0b1b8c3ffc2`.
+Keys are fixed numbers (`UDiscPebbleProtocol.java`); the watchapp's `package.json` must use the same.
 A full scorecard is small (6 players × 27 holes is under 1 KB). It fits in one message on
 basalt, chalk and emery, whose maximum inbox size is about 8 KB.
 
-**Phone → watch**
+**Phone → watch** (`MSG_TYPE` 1 = scorecard, 3 = no active round)
 
-| Key | Type | Meaning |
-|---|---|---|
-| `MSG_TYPE` | uint8 | 1 = scorecard, 2 = hole change, 3 = no active round |
-| `HOLE_COUNT` | uint8 | |
-| `CURRENT_HOLE` | uint8 | index |
-| `PARS` | bytes | one byte per hole |
-| `DISTANCES` | bytes | uint16 per hole, in the user's units; 0 = unknown |
-| `HOLE_LABELS` | cstring | `\n`-separated, only when not 1..N |
-| `FLAGS` | uint8 | feet/meters, hide overall score |
-| `PLAYER_NAMES` | cstring | `\n`-separated, in UDisc's display order |
-| `PLAYER_SCORES` | bytes | players × holes, 0 = no score |
-| `PLAYER_START` | bytes | starting score (int8) per player |
+| Key | Name | Type | Meaning |
+|---|---|---|---|
+| 0 | `MSG_TYPE` | uint8 | |
+| 1 | `HOLE_COUNT` | uint8 | up to 54 |
+| 2 | `CURRENT_HOLE` | uint8 | hole position (0-based) |
+| 3 | `PARS` | bytes | one byte per hole |
+| 4 | `DISTANCES` | bytes | uint16 little-endian per hole, in the user's units; 0 = unknown |
+| 5 | `HOLE_LABELS` | cstring | `\n`-separated; only sent when not 1..N |
+| 6 | `FLAGS` | uint8 | bit 0 feet, bit 1 hide overall score, bit 2 order players by tee order |
+| 7 | `PLAYER_NAMES` | cstring | `\n`-separated, in UDisc's order, up to 24 characters each |
+| 8 | `PLAYER_SCORES` | bytes | players × holes (player-major), 0 = no score |
+| 9 | `PLAYER_START` | bytes | starting score (int8) per player |
+| 10 | `COURSE_NAME` | cstring | up to 40 characters |
+| 11 | `PLAYER_COUNT` | uint8 | up to 16 |
 
-**Watch → phone**
+**Watch → phone** (`MSG_TYPE` 10 = set score, 11 = change hole, 12 = request scorecard, 13 = finish on phone)
 
-| Key | Type | Meaning |
-|---|---|---|
-| `MSG_TYPE` | uint8 | 10 = set score, 11 = change hole, 12 = request scorecard, 13 = finish on phone |
-| `PLAYER` | uint8 | player index; the phone maps it back to the entry id |
-| `HOLE` | uint8 | hole index |
-| `SCORE` | uint8 | 0 = clear |
+| Key | Name | Type | Meaning |
+|---|---|---|---|
+| 0 | `MSG_TYPE` | uint8 | |
+| 20 | `PLAYER` | uint8 | player index; the phone maps it to the entry id |
+| 21 | `HOLE` | uint8 | hole position; the phone maps it to UDisc's hole index |
+| 22 | `SCORE` | uint8 | strokes, 0 = clear |
 
-Open question: confirm that `ScoreUpdate` with score 0 clears a score (the Garmin path ignores 0).
-If it doesn't, clearing needs its own hook.
+Watchapp notes: send `REQUEST_SCORECARD` on launch. When a scorecard arrives while a local change is
+still waiting to be sent, keep the local value for that cell.
 
 ## Watch interface
 
