@@ -11,7 +11,7 @@ its ABI and density splits. Patch the full bundle (APKM/XAPK), not the base APK 
 | 1 | Scaffold repo, build a test patch, check what breaks when the APK is re-signed | Done |
 | 1a | `GmsCore support` patch (fixes maps after re-signing) | Done; push notifications unverified |
 | 2 | Extension: `PebbleBridge` (PebbleKit Android 2, message encoding) | Done; sending untested until step 3 |
-| 3 | Bytecode hooks into UDisc's watch sync | Not started |
+| 3 | Bytecode hooks into UDisc's watch sync | Done; check with a live round pending |
 | 4 | Manifest patch (PebbleKit 2 listener service) | Done |
 | 5 | Pebble watchapp (C) | Not started |
 | 6 | End-to-end test on Pebble Time and Time Round | Not started |
@@ -197,6 +197,14 @@ Left out of version 1: full-stats (per-throw) scoring, and distance to the baske
 
 1. **Re-signing:** handled by the `GmsCore support` patch (see "Re-signing" above). Still open: confirm
    a real push notification arrives, and Google sign-in for users with Google-linked accounts.
+   - Fixed: UDisc binds `GoogleLocationManagerService.START`, which Morphe's list lacked; location
+     crashed with `LocationServices.API is not available` until it was added.
+   - Open: opening a course crashes in MicroG-RE's `libmapbox-gl.so` on the x86_64 emulator, where UDisc
+     (arm64-only XAPK) runs under ARM translation. Likely emulator-only; check on a real arm64 phone,
+     or on the emulator with an x86_64 UDisc build. Pebble testing on the emulator uses a build without
+     GmsCore support meanwhile.
+   - MicroG-RE answers UDisc's balanced-accuracy location requests with network (Wi-Fi/cell) location,
+     so "Nearby" courses never resolve on the emulator. Check on a real phone.
 2. **Companion routing:** the Core app delivers watch → phone messages only to the first installed
    companion app listed in the watchapp (coredevices/mobileapp#255). We list only UDisc, so this only
    matters if the patched app's package name is ever changed.

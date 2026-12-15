@@ -1,8 +1,10 @@
 package app.pebblepatches.patches.udisc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.util.returnEarly
 import app.pebblepatches.patches.shared.Constants.COMPATIBILITY_UDISC
 
 private const val EXTENSION_CLASS = "Lapp/pebblepatches/extension/udisc/PebbleBridge;"
@@ -21,11 +23,37 @@ val pebbleSupportPatch = patch(
 
     extendWith("extensions/udisc.mpe")
 
+    val openWatchappOnRoundStart by booleanOption(
+        key = "openWatchappOnRoundStart",
+        default = true,
+        title = "Open watchapp when a round starts",
+        description = "Opens the UDisc watchapp on the Pebble when a round starts on the phone, " +
+                "and closes it when the round ends.",
+    )
+
     execute {
         UDiscApplicationOnCreateFingerprint.method.addInstruction(
             0,
             "invoke-static { p0 }, $EXTENSION_CLASS->onApplicationCreate(Landroid/content/Context;)V",
         )
+
+        // Inserted right before the platform loop: every path past the UDisc Pro check runs it once,
+        // and no branch targets it. p2 is the ScorecardMessageExt.
+        TransferScorecardToCompanionAppsFingerprint.let {
+            it.method.addInstruction(
+                it.instructionMatches.first().index,
+                "invoke-static { p2 }, $EXTENSION_CLASS->onScorecard(Ljava/lang/Object;)V",
+            )
+        }
+
+        SendHoleUpdateFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p1 }, $EXTENSION_CLASS->onPhoneHoleChanged(I)V",
+        )
+
+        if (openWatchappOnRoundStart == false) {
+            IsAutoOpenEnabledFingerprint.method.returnEarly(false)
+        }
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             // Android 11+ hides the Pebble app's PebbleKit service unless it's declared.

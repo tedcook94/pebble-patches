@@ -94,6 +94,7 @@ public final class PebbleBridge {
         bridgeHandler.post(() -> {
             if (round == null) return;
             int position = round.holePositionOf(holeIndex);
+            Log.d(TAG, "Phone hole changed: index " + holeIndex + ", position " + position);
             if (position < 0 || position == currentHolePosition) return;
             currentHolePosition = position;
             sendRound(false);
@@ -154,6 +155,10 @@ public final class PebbleBridge {
             Log.e(TAG, "Unexpected scorecard JSON", e);
             return;
         }
+
+        Log.d(TAG, newRound == null ? "Scorecard: no active round"
+                : "Scorecard " + newRound.scorecardId + ": " + newRound.holeIndexes.length + " holes, "
+                + newRound.entryIds.length + " players");
 
         ScorecardEncoder.Round previousRound = round;
         boolean roundChanged = previousRound == null || newRound == null
