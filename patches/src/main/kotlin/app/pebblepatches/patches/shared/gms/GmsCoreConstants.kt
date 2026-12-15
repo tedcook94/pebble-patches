@@ -164,6 +164,8 @@ internal object GmsCoreConstants {
         "com.google.android.gms.location.settings.LOCATION_HISTORY",
         "com.google.android.gms.location.settings.LOCATION_REPORTING_SETTINGS",
         "com.google.android.location.internal.GoogleLocationManagerService",
+        // Bound by FusedLocationProviderClient; YouTube doesn't use it, so Morphe's list lacks it.
+        "com.google.android.location.internal.GoogleLocationManagerService.START",
         "com.google.android.gms.locationsharing.api.START",
         "com.google.android.gms.locationsharingreporter.service.START",
         "com.google.android.gms.lockbox.service.START",
