@@ -13,7 +13,7 @@ its ABI and density splits. Patch the full bundle (APKM/XAPK), not the base APK 
 | 2 | Extension: `PebbleBridge` (PebbleKit Android 2, message encoding) | Done; sending untested until step 3 |
 | 3 | Bytecode hooks into UDisc's watch sync | Done; check with a live round pending |
 | 4 | Manifest patch (PebbleKit 2 listener service) | Done |
-| 5 | Pebble watchapp (C) | Not started |
+| 5 | Pebble watchapp (C) | Done; tested in the SDK emulators with a fake phone (all 7 platforms) |
 | 6 | End-to-end test on Pebble Time and Time Round | Not started |
 
 ## Components the user installs
@@ -144,6 +144,7 @@ basalt, chalk and emery, whose maximum inbox size is about 8 KB.
 | 9 | `PLAYER_START` | bytes | starting score (int8) per player |
 | 10 | `COURSE_NAME` | cstring | up to 40 characters |
 | 11 | `PLAYER_COUNT` | uint8 | up to 16 |
+| 12 | `STARTING_HOLE` | uint8 | hole position the round started on (for tee order and round end) |
 
 **Watch → phone** (`MSG_TYPE` 10 = set score, 11 = change hole, 12 = request scorecard, 13 = finish on phone)
 
@@ -168,8 +169,9 @@ starts on the first player without a score.
 | Button | Action |
 |---|---|
 | Up / Down | If the player has no score: set it to par. Otherwise ±1. Going below 1 clears it to `–`. |
-| Select | Next player. A player with no score stays unscored (for someone who left early). After the last player: short vibration, "Hole 7 saved" for about 1 second, then the next hole. |
-| Back | Previous player. On the first player, exits the app (the round stays on the phone). |
+| Select | Next player. A player with no score stays unscored (for someone who left early). After the last player: short vibration, "Hole 7 saved" for about 1 second, then the next hole. On the last hole: "Finish the round on your phone", and the phone opens UDisc's final review page (`FINISH_ON_PHONE`); Back returns to the hole. |
+| Back | Previous player. On the first player, the previous hole's last player (nothing on the starting hole). |
+| Hold Back | Exit the app (the round stays on the phone). With no round loaded, a short Back also exits. |
 | Hold Up / Hold Down | Previous / next hole |
 | Hold Select | Menu: Go to hole…, Round summary, Finish on phone, Resend |
 
@@ -187,11 +189,23 @@ Left out of version 1: full-stats (per-throw) scoring, and distance to the baske
 
 ## Watchapp (step 5)
 
-- C, Pebble SDK, built with the `pebble` tool (not yet installed on the dev machine).
-- Targets: `basalt` (Time), `chalk` (Time Round), `emery` (Time 2), the Round 2 target (believed to be
-  `gabbro`; check the SDK), and `diorite`/`flint` (black-and-white, same layout as basalt).
-  `aplite` is optional because of its 24 KB of app memory.
-- No PebbleKit JS. `package.json` declares `companionApp.android.apps = [{ "package": "com.regasoftware.udisc" }]`.
+Code: `watchapps/udisc` ("Scorecard for UDisc"). C, Pebble SDK 4.44, `pebble` tool 5.4.
+
+- **Targets: all Pebbles.** aplite (Pebble/Steel, B&W, 24 KB app memory), basalt (Time), chalk (Time Round),
+  diorite (Pebble 2), emery (Time 2), flint (Pebble 2 Duo), gabbro (Round 2, 260×260). aplite uses
+  10.5 KB of RAM with 14 KB heap left. Round screens use a centered layout; emery and gabbro use larger
+  fonts.
+- **Files:** `round.c` (data, parsing, tee order, totals), `comm.c` (outbox queue with retries, 1 s
+  score debounce, local edits kept over older snapshots for 5 s after the phone acknowledges them),
+  `hole_window.c` (scoring screen, buttons, auto-advance), `menus.c` (menu, hole picker, summary).
+- No PebbleKit JS. `package.json` declares `companionApp.android.apps = [{ "package": "com.regasoftware.udisc" }]`
+  and fixed `messageKeys` numbers.
+- **Tee order** (when UDisc's setting is on): replayed from the starting hole; after each hole the
+  lowest score tees first, ties keep their order, unscored players go last.
+- **Emulator testing:** a fake phone script talks to the SDK emulator through `libpebble2` (bundled with
+  the `pebble` tool), answering scorecard requests and applying score updates like the bridge.
+  Verified: scorecard load, par-first scoring, clearing, auto-advance with `CHANGE_HOLE`, menu, summary,
+  hole picker, tee order, no-round screen, and layouts on all 7 platforms.
 
 ## Risks
 

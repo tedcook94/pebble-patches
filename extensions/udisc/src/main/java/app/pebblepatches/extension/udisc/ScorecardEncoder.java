@@ -126,6 +126,7 @@ final class ScorecardEncoder {
                 .putText(KEY_COURSE_NAME, truncate(oneLine(scorecard.optString("courseName", "")), 40))
                 .putUInt8(KEY_HOLE_COUNT, holeCount)
                 .putUInt8(KEY_PLAYER_COUNT, playerCount)
+                .putUInt8(KEY_STARTING_HOLE, startingHolePosition)
                 .putBytes(KEY_PARS, pars)
                 .putBytes(KEY_DISTANCES, distances)
                 .putUInt8(KEY_FLAGS, flags)

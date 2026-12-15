@@ -22,6 +22,7 @@ final class UDiscPebbleProtocol {
     static final int KEY_PLAYER_START = 9;
     static final int KEY_COURSE_NAME = 10;
     static final int KEY_PLAYER_COUNT = 11;
+    static final int KEY_STARTING_HOLE = 12;
     static final int KEY_PLAYER = 20;
     static final int KEY_HOLE = 21;
     static final int KEY_SCORE = 22;
