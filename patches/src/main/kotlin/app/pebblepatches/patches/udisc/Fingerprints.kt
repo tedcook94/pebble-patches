@@ -53,6 +53,24 @@ internal object SendHoleUpdateFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * WatchScorecardManagerImpl.isWearOsDetected(): connectedWatchPlatforms.contains(WatchPlatform.WearOs).
+ * UDisc offers to install its Wear OS app when this is true and the Wear OS app isn't detected.
+ */
+internal object IsWearOsDetectedFingerprint : Fingerprint(
+    definingClass = WATCH_SCORECARD_MANAGER_IMPL,
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = "Lcom/udisc/android/data/wearables/sync/WatchScorecardManager\$WatchPlatform;",
+            name = "WearOs",
+        ),
+        methodCall(smali = "Ljava/util/Set;->contains(Ljava/lang/Object;)Z"),
+    ),
+)
+
 internal object IsAutoOpenEnabledFingerprint : Fingerprint(
     definingClass = "Lapp/pebblepatches/extension/udisc/PebbleBridge;",
     name = "isAutoOpenEnabled",

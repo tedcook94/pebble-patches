@@ -39,13 +39,14 @@ public final class PebbleKitClient {
     static final String KEY_WATCH_ID = "WATCH_ID";
     static final String KEY_DATA_DICTIONARY = "DATA_DICTIONARY";
     static final String KEY_TRANSMISSION_RESULTS = "TRANSMISSION_RESULTS";
-    static final String KEY_RESULT_TYPE = "TYPE";
+    public static final String KEY_RESULT_TYPE = "TYPE";
 
     private static final String ACTION_SEND_DATA_TO_WATCH = "SEND_DATA_TO_WATCH";
     private static final String ACTION_START_APP = "START_APP";
     private static final String ACTION_STOP_APP = "STOP_APP";
 
     public static final String RESULT_SUCCESS = "SUCCESS";
+    public static final String RESULT_WATCH_NOT_CONNECTED = "FAILED_WATCH_NOT_CONNECTED";
 
     private static final long REQUEST_TIMEOUT_MS = 15_000;
 

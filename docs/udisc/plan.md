@@ -120,6 +120,29 @@ reflection lookups resolved.
    (`o(int)` in 24.3.10), call `PebbleBridge.onPhoneHoleChanged(int)`. The watch only has a round after
    the Pro-checked scorecard hook, so the hole hook needs no check of its own.
 3. **Auto-open option:** a patch option that makes `PebbleBridge.isAutoOpenEnabled()` return its value.
+4. **Wear OS prompts:** the scoring screen's `showWatchPromptIfAppropriate` offers UDisc's Wear OS app when
+   `isWearOsDetected()` (`connectedWatchPlatforms.contains(WearOs)`) is true and the Wear OS app isn't
+   detected. The bridge's Wear OS registration made that true, so the patch makes `isWearOsDetected()`
+   return false while the bridge runs, unless `wearOsAppDetected` is set. The Pro upsell for watch
+   scoring (`isWatchDetected()`) still shows, which is correct for Pebble.
+
+## Missing-watchapp prompt
+
+PebbleKit 2 can't list a watch's apps, so the bridge infers it (`WatchappPrompt`):
+- The watchapp counts as installed once it has opened or messaged the phone (SharedPreferences flag).
+- When a round starts, the bridge's `startApp` result decides: a connected watch failing to start it
+  prompts at once (the Core app fails immediately for apps not in its locker); a successful start with no
+  contact within 20 s also prompts. No watch connected, or the Pebble app unreachable: no prompt.
+- Only with the auto-open option on, since detection relies on starting the watchapp.
+- The dialog shows 1 s after a UDisc screen settles (round start replaces screens), and reappears on the
+  next screen if its screen closes unanswered. Any button or cancel counts as answered at the tap.
+  "Don't show again" is stored; otherwise it shows at most once per app process.
+- "Open app store" opens `pebble://appstore/<id>?source=https%3A%2F%2Fappstore-api.repebble.com%2Fapi`
+  in the Core app (listing with "Add To Watch"); without `source` the Core app looks in the Rebble store.
+  Falls back to the web listing if nothing handles `pebble://`. The Core app doesn't claim
+  `apps.repebble.com` links, so those open in the browser.
+- Verified on the emulators: no Wear OS prompt; prompt shown with the watchapp removed from the locker;
+  "Open app store" opened the Core app listing; no prompt once installed.
 
 ## Phone ↔ watch protocol
 

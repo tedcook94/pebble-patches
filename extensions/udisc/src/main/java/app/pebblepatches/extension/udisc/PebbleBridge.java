@@ -3,7 +3,9 @@ package app.pebblepatches.extension.udisc;
 import static app.pebblepatches.extension.udisc.UDiscPebbleProtocol.*;
 
 import android.content.Context;
+import android.app.Application;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -26,11 +28,13 @@ public final class PebbleBridge {
     private static final String TAG = "PebbleBridge";
     private static final String PREFERENCES = "pebble_bridge";
     private static final String PREF_LAST_OPENED_SCORECARD = "last_opened_scorecard";
+    // How long a started watchapp gets to contact the phone before it counts as not installed.
+    private static final long WATCHAPP_RESPONSE_TIMEOUT_MS = 20_000;
 
     private static Context context;
     private static Handler bridgeHandler;
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private static UDiscWatchManager manager;
+    private static volatile UDiscWatchManager manager;
 
     private static ScorecardEncoder.Round round;
     private static String roundJson;
@@ -59,16 +63,27 @@ public final class PebbleBridge {
                 Log.i(TAG, "No Pebble app installed; bridge inactive");
                 return;
             }
-            manager = UDiscWatchManager.fromApplication(application);
-            if (manager == null) return;
+            UDiscWatchManager found = UDiscWatchManager.fromApplication(application);
+            if (found == null) return;
+            WatchappPrompt.init((Application) application.getApplicationContext(),
+                    application.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE));
             try {
-                manager.start();
+                found.start();
+                manager = found;
                 Log.i(TAG, "Pebble bridge started");
             } catch (ReflectiveOperationException | RuntimeException e) {
                 Log.e(TAG, "Failed to start watch scorecard sync", e);
-                manager = null;
             }
         });
+    }
+
+    /**
+     * Called by UDisc's "is a Wear OS watch connected" check, which the bridge makes true by registering
+     * as a Wear OS watch. Returns true to report no Wear OS watch, so UDisc doesn't offer to install its
+     * Wear OS app. A real Wear OS app that UDisc detected keeps its prompts.
+     */
+    public static boolean hideWearOsWatch(boolean wearOsAppDetected) {
+        return manager != null && !wearOsAppDetected;
     }
 
     /**
@@ -102,6 +117,7 @@ public final class PebbleBridge {
     }
 
     static void onWatchAppOpened() {
+        WatchappPrompt.markWatchappSeen();
         if (bridgeHandler == null) return;
         bridgeHandler.post(() -> {
             watchAppOpen = true;
@@ -118,6 +134,7 @@ public final class PebbleBridge {
      * @return true if the message was understood.
      */
     static boolean onWatchMessage(PebbleDictionary data) {
+        WatchappPrompt.markWatchappSeen();
         if (manager == null || bridgeHandler == null) return false;
         int type = (int) data.getNumber(KEY_MSG_TYPE, -1);
         int player = (int) data.getNumber(KEY_PLAYER, -1);
@@ -187,7 +204,41 @@ public final class PebbleBridge {
         // Only once per round, so restarting UDisc during a round doesn't reopen the watchapp.
         if (scorecardId.equals(preferences.getString(PREF_LAST_OPENED_SCORECARD, null))) return;
         preferences.edit().putString(PREF_LAST_OPENED_SCORECARD, scorecardId).apply();
-        PebbleKitClient.getInstance(context).startApp(WATCHAPP_UUID, null);
+        PebbleKitClient.getInstance(context).startApp(WATCHAPP_UUID,
+                results -> bridgeHandler.post(() -> checkWatchappInstalled(results)));
+    }
+
+    /**
+     * Prompts to install the watchapp if a connected watch couldn't start it, or started it but it never
+     * contacted the phone.
+     */
+    private static void checkWatchappInstalled(Bundle resultsByWatch) {
+        if (resultsByWatch == null) {
+            Log.d(TAG, "Start watchapp: Pebble app not reachable");
+            return;
+        }
+        boolean started = false;
+        boolean failedOnConnectedWatch = false;
+        StringBuilder log = new StringBuilder("Start watchapp results:");
+        for (String watchId : resultsByWatch.keySet()) {
+            Bundle result = resultsByWatch.getBundle(watchId);
+            String type = result == null ? null : result.getString(PebbleKitClient.KEY_RESULT_TYPE);
+            log.append(' ').append(type);
+            if (PebbleKitClient.RESULT_SUCCESS.equals(type)) {
+                started = true;
+            } else if (!PebbleKitClient.RESULT_WATCH_NOT_CONNECTED.equals(type)) {
+                failedOnConnectedWatch = true;
+            }
+        }
+        Log.d(TAG, resultsByWatch.isEmpty() ? "Start watchapp: no watch connected" : log.toString());
+        if (WatchappPrompt.isWatchappSeen()) return;
+        if (started) {
+            bridgeHandler.postDelayed(() -> {
+                if (!WatchappPrompt.isWatchappSeen()) WatchappPrompt.show();
+            }, WATCHAPP_RESPONSE_TIMEOUT_MS);
+        } else if (failedOnConnectedWatch) {
+            WatchappPrompt.show();
+        }
     }
 
     /**

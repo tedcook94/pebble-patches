@@ -1,6 +1,9 @@
 package app.pebblepatches.patches.udisc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
@@ -8,6 +11,7 @@ import app.morphe.patcher.util.returnEarly
 import app.pebblepatches.patches.shared.Constants.COMPATIBILITY_UDISC
 
 private const val EXTENSION_CLASS = "Lapp/pebblepatches/extension/udisc/PebbleBridge;"
+private const val WATCH_SCORECARD_MANAGER_IMPL = "Lcom/udisc/android/data/wearables/sync/WatchScorecardManagerImpl;"
 private const val LISTENER_SERVICE = "app.pebblepatches.extension.udisc.UDiscPebbleListenerService"
 
 private const val PEBBLEKIT_SEND_DATA = "io.rebble.pebblekit2.SEND_DATA_TO_WATCH"
@@ -49,6 +53,21 @@ val pebbleSupportPatch = patch(
         SendHoleUpdateFingerprint.method.addInstruction(
             0,
             "invoke-static { p1 }, $EXTENSION_CLASS->onPhoneHoleChanged(I)V",
+        )
+
+        // The bridge registers as a Wear OS watch to start UDisc's scorecard sync. Hide that watch from
+        // UDisc's Wear OS prompts, unless UDisc detected its real Wear OS app.
+        IsWearOsDetectedFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                iget-boolean v0, p0, $WATCH_SCORECARD_MANAGER_IMPL->wearOsAppDetected:Z
+                invoke-static { v0 }, $EXTENSION_CLASS->hideWearOsWatch(Z)Z
+                move-result v0
+                if-eqz v0, :original
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("original", IsWearOsDetectedFingerprint.method.getInstruction(0)),
         )
 
         if (openWatchappOnRoundStart == false) {
