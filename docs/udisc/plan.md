@@ -10,11 +10,17 @@ its ABI and density splits. Patch the full bundle (APKM/XAPK), not the base APK 
 |---|---|---|
 | 1 | Scaffold repo, build a test patch, check what breaks when the APK is re-signed | Done |
 | 1a | `GmsCore support` patch (fixes maps after re-signing) | Done; push notifications unverified |
-| 2 | Extension: `PebbleBridge` (PebbleKit Android 2, message encoding) | Done; sending untested until step 3 |
-| 3 | Bytecode hooks into UDisc's watch sync | Done; check with a live round pending |
+| 2 | Extension: `PebbleBridge` (PebbleKit Android 2, message encoding) | Done |
+| 3 | Bytecode hooks into UDisc's watch sync | Done |
 | 4 | Manifest patch (PebbleKit 2 listener service) | Done |
-| 5 | Pebble watchapp (C) | Done; tested in the SDK emulators with a fake phone (all 7 platforms) |
-| 6 | End-to-end test on Pebble Time and Time Round | Emulators passed (see "End-to-end test"); real phone and watches pending |
+| 5 | Pebble watchapp (C) | Done; on the Pebble app store |
+| 6 | End-to-end test on Pebble Time and Time Round | Done on emulators and a real phone with Pebble Time; a full round on the course pending |
+| 7 | Hide the Wear OS prompt, prompt to install the watchapp | Done |
+| 8 | Releases: signed patches on GitHub, watchapp built and published by `watchapp.yml` | Done; v1.0.0 patches, watchapp 1.0.1 |
+
+On a real phone, GmsCore support needs MicroG-RE's location permission ("Allow all the time") and its
+Wi-Fi/cell/online location turned on; without them UDisc gets no location and the map opens on UDisc's
+default position (Minnesota).
 
 ## Components the user installs
 
