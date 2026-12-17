@@ -13,6 +13,9 @@ jobs:
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.release.outputs.new_release_published }}
+      tag: ${{ steps.release.outputs.new_release_git_tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -57,6 +60,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+  # Builds the Pebble watchapp for each release and attaches it. Releases from main also publish it
+  # to the Pebble app store when its version is new.
+  watchapp:
+    name: Pebble watchapp
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/watchapp.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+      publish: ${{ github.ref == 'refs/heads/main' }}
+    secrets: inherit
 
   # Keeps dev in sync with every change to main, with or without a release.
   # This must run after the release job, because release commits do not trigger workflows.

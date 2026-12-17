@@ -134,3 +134,7 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+### Pebble SDK
+# Build lock files created by waf
+.lock-waf*

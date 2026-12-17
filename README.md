@@ -15,56 +15,20 @@ installed on the watch.
 
 ### How to use these patches
 
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/xyz-user/xyz-patches
+Click the button below, or manually add this repo url to Morphe Manager: https://github.com/tedcook94/pebble-patches
 
-<a href="https://morphe.software/add-source?github=xyz-user/xyz-patches">
+<a href="https://morphe.software/add-source?github=tedcook94/pebble-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
+> **[v1.0.0-dev.2](https://github.com/tedcook94/pebble-patches/releases/tag/v1.0.0-dev.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-<!-- Do not modify this section by hand. The patch list is generated when release.yml creates a new release.
-
-     This section shows one row for each app. The details of each patch are in PATCHES.md,
-     which is generated at the same time. -->
-
-#### The patch list appears here after the first release.
-
-&nbsp;
-
-## 🗂️ Repository layout
-
-| Path | Contents |
-|---|---|
-| `patches/src/main/kotlin/app/pebblepatches/patches/<app>/` | Patches and fingerprints, one folder per app |
-| `patches/src/main/kotlin/app/pebblepatches/patches/shared/` | Compatibility declarations shared by all patches |
-| `extensions/<app>/` | Android code merged into the patched app, one module per app (`<app>.mpe`) |
-| `watchapps/<app>/` | Pebble C watchapp for each app |
-| `docs/<app>/` | Design and plan documents |
-| `apks/<app>/` | Original APKs for local testing (gitignored) |
-
-To add an app, create the matching folder in each of these places and add its `Compatibility` to `Constants.kt`.
-
-## 🧑‍💻 Dev usage
-
-- **Make all changes on the `dev` branch.** Merge `dev` into `main` (merge commit, no squash) for a stable release.
-- Build with `./gradlew buildAndroid`. The bundle is written to `patches/build/libs/patches-*.mpp`.
-- Apply it with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop), or add it in Morphe Manager as a local source.
-- Use semantic commit messages: `feat:` and `fix:` create a release, `chore:` doesn't.
-- Never edit generated files by hand: `patches-list.json`, `patches-bundle.json`, `PATCHES.md`, `CHANGELOG.md`.
-  `release.yml` updates them.
-
-### Before the first release
-
-1. Create the GitHub repo `pebble-patches` and replace `OWNER` with your GitHub username in `patches/build.gradle.kts` and `.github/ISSUE_TEMPLATE/`.
-2. Enable Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
-3. Optional: run `./gradlew generateSigningKey`, commit `morphe-signing.pub`, and store `morphe-signing.key`
-   as the `MORPHE_SIGNING_KEY` Actions secret.
-4. Optional: set up or disable the AI issue triage workflow (`.github/workflows/issue_triage.yml`). See the
-   [template docs](https://github.com/MorpheApp/morphe-patches-template#-ai-issue-triage).
-
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**UDisc**](PATCHES.md#udisc-comregasoftwareudisc) | 2 | `24.3.10`, `24.3.4` | [`com.regasoftware.udisc`](https://play.google.com/store/apps/details?id=com.regasoftware.udisc) |
 <!-- PATCHES_END -->
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.

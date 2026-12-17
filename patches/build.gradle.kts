@@ -16,8 +16,8 @@ patches {
     about {
         name = "Pebble Patches"
         description = "Adds Pebble smartwatch support to disc golf apps"
-        source = "git@github.com:OWNER/pebble-patches.git"
-        author = "OWNER"
+        source = "git@github.com:tedcook94/pebble-patches.git"
+        author = "tedcook94"
         contact = "na"
         website = "na"
         license = "GPLv3"
