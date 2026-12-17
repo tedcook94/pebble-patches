@@ -14,7 +14,7 @@ its ABI and density splits. Patch the full bundle (APKM/XAPK), not the base APK 
 | 3 | Bytecode hooks into UDisc's watch sync | Done; check with a live round pending |
 | 4 | Manifest patch (PebbleKit 2 listener service) | Done |
 | 5 | Pebble watchapp (C) | Done; tested in the SDK emulators with a fake phone (all 7 platforms) |
-| 6 | End-to-end test on Pebble Time and Time Round | Not started |
+| 6 | End-to-end test on Pebble Time and Time Round | Emulators passed (see "End-to-end test"); real phone and watches pending |
 
 ## Components the user installs
 
@@ -105,7 +105,7 @@ Code: `extensions/udisc/src/main/java/app/pebblepatches/extension/`.
   mid-round doesn't reopen it); `stopApp` when the round ends. `isAutoOpenEnabled()` will be replaced
   by the patch option.
 - **Score 0:** UDisc passes `ScoreUpdate.score` straight to its repository without a special case, and
-  its Wear OS JSON uses `strokes = 0` for "no score", so 0 should clear. Confirm in step 6.
+  its Wear OS JSON uses `strokes = 0` for "no score". Confirmed in the end-to-end test: 0 clears the score.
 
 Verified on the emulator with microPebble installed (no watch): `Pebble bridge started`, all three
 reflection lookups resolved.
@@ -206,6 +206,48 @@ Code: `watchapps/udisc` ("Scorecard for UDisc"). C, Pebble SDK 4.44, `pebble` to
   the `pebble` tool), answering scorecard requests and applying score updates like the bridge.
   Verified: scorecard load, par-first scoring, clearing, auto-advance with `CHANGE_HOLE`, menu, summary,
   hole picker, tee order, no-round screen, and layouts on all 7 platforms.
+
+## End-to-end test
+
+### Emulator result (2026-12-14)
+
+Patched UDisc 24.3.10 (without GmsCore support, see Risks) on the Android emulator, Core "Pebble" app
+2.1.1.3 (arm64 build), watchapp on the SDK basalt emulator. All passed:
+
+- Watchapp opens when a round starts (`AppRunStateStart`) and closes when it ends (`AppRunStateStop`).
+- Scorecards reach the watch (38 updates, no failed sends).
+- Scoring on the watch updates UDisc; setting 0 clears a score.
+- Hole changes sync both ways.
+- Finishing the last hole on the watch opens UDisc's final review page.
+
+### Running it again
+
+The Core app connects to a Pebble emulator over TCP instead of Bluetooth
+([guide](https://developer.repebble.com/guides/tools-and-resources/testing-with-the-mobile-app/)).
+The guide says to build PebbleOS from source because the SDK emulator's single protocol port is held by
+the SDK's own phone simulator (pypkjs); stopping pypkjs frees it instead.
+
+1. Android emulator: install the patched UDisc and the Core app. Use an **arm64** build of the Core app:
+   the Android 16 image has no 32-bit ABI. microPebble can't be installed alongside it (both declare
+   the `com.getpebble.android.provider.basalt` provider). Grant the Core app all permissions; its
+   connection service doesn't start until nearby-devices permission is granted.
+2. Watch emulator: `pebble install --emulator basalt` (from `watchapps/udisc`).
+3. Read the ports from `/tmp/pb-emulator.json`: `basalt.4.44.qemu.port` and `basalt.4.44.pypkjs.pid`.
+   Stop pypkjs (`kill <pid>`).
+4. Connect the Core app:
+   ```sh
+   adb reverse tcp:<qemu port> tcp:<qemu port>
+   adb shell am broadcast -a coredevices.coreapp.ADD_QEMU_WATCH \
+     -n coredevices.coreapp/coredevices.coreapp.debug.QemuSetupReceiver \
+     --es host 127.0.0.1 --ei port <qemu port>
+   ```
+   The watch appears as "QEMU 1, Unknown Watch!" in the Devices tab.
+5. Sideload the watchapp through the Core app so its locker knows the companion app:
+   `adb push watchapps/udisc/build/udisc.pbw /sdcard/Download/`, then open it from Files with Pebble.
+   An app installed only with `pebble install` isn't in the locker.
+6. Start a round in UDisc. Logs: `adb logcat -s PebbleBridge PebbleKitClient`.
+
+While the Core app is connected, `pebble screenshot` and `emu-button` can't reach the watch emulator.
 
 ## Risks
 
