@@ -31,3 +31,25 @@ change the category and icons in the developer dashboard (Edit Listing) instead.
 Without icons, the store generates one when the app is created.
 
 The store shows "Android + iOS" for every watchapp; the description states that only Android works.
+
+## Releases
+
+The `watchapp` job in `.github/workflows/release.yml` runs after each patches release:
+
+1. Builds the watchapp and attaches `udisc-watchapp-<version>.pbw` to the GitHub release (dev pre-releases
+   too).
+2. On `main` only: publishes to the store if `package.json`'s `version` differs from the store's latest
+   version, with `release-notes.txt` as the release notes.
+
+To release a watchapp update: change it, raise `version` in `package.json`, update `release-notes.txt`,
+and use a `fix:` or `feat:` commit so a release runs. It reaches the store when `dev` is merged into `main`.
+
+Store sign-in uses the `PEBBLE_REFRESH_TOKEN` secret: the `refresh_token` from
+`~/.local/share/pebble-sdk/oauth_firebase/firebase_oauth_storage.json` after `pebble login`. It grants
+access to the whole Pebble account. If publishing fails with an auth error, log in again and update the
+secret:
+
+```sh
+jq -r .refresh_token ~/.local/share/pebble-sdk/oauth_firebase/firebase_oauth_storage.json \
+  | gh secret set PEBBLE_REFRESH_TOKEN -R tedcook94/pebble-patches
+```
