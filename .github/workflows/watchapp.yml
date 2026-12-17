@@ -45,7 +45,8 @@ jobs:
 
       # The pebble tool uses uv to create the SDK's Python environment.
       - name: Setup uv
-        uses: astral-sh/setup-uv@v10
+        # setup-uv publishes no major-version tags after v7, so pin the full version.
+        uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install the Pebble SDK
         working-directory: .
