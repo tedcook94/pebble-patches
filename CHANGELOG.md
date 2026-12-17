@@ -1,3 +1,9 @@
+## [1.0.0-dev.2](https://github.com/tedcook94/pebble-patches/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* link the watchapp's companion app to the install instructions ([b6e0d14](https://github.com/tedcook94/pebble-patches/commit/b6e0d14b8a0cf1e5bec9783385bb4a5c6114d257))
+
 ## 1.0.0-dev.1 (2026-12-17)
 
 ### ✨ New Features
