@@ -61,71 +61,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
 
-  # Builds the Pebble watchapp for each release and attaches it. On main, also publishes it to the
-  # Pebble app store when its version differs from the store's.
+  # Builds the Pebble watchapp for each release and attaches it. Releases from main also publish it
+  # to the Pebble app store when its version is new.
   watchapp:
     name: Pebble watchapp
     needs: release
     if: needs.release.outputs.published == 'true'
-    runs-on: ubuntu-latest
     permissions:
       contents: write
-    defaults:
-      run:
-        working-directory: watchapps/udisc
-    env:
-      TAG: ${{ needs.release.outputs.tag }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      STORE_APP_ID: 2deda7bc503a4cea914c7092
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release.outputs.tag }}
-
-      - name: Install the Pebble SDK
-        working-directory: .
-        run: |
-          pipx install pebble-tool==5.4.0
-          pebble sdk install 4.44
-
-      - name: Build
-        run: pebble build
-
-      - name: Attach to the release
-        run: |
-          version=$(jq -r .version package.json)
-          cp build/udisc.pbw "build/udisc-watchapp-$version.pbw"
-          gh release upload "$TAG" "build/udisc-watchapp-$version.pbw" --clobber
-
-      - name: Publish to the Pebble app store
-        if: github.ref == 'refs/heads/main'
-        env:
-          PEBBLE_REFRESH_TOKEN: ${{ secrets.PEBBLE_REFRESH_TOKEN }}
-        run: |
-          version=$(jq -r .version package.json)
-          store_version=$(curl -fsS "https://appstore-api.repebble.com/api/v1/apps/id/$STORE_APP_ID" \
-            | jq -r '.data[0].latest_release.version')
-          if [ "$version" = "$store_version" ]; then
-            echo "The store already has version $version."
-            exit 0
-          fi
-          if [ -z "$PEBBLE_REFRESH_TOKEN" ]; then
-            echo "::error::Set the PEBBLE_REFRESH_TOKEN secret to publish to the Pebble app store."
-            exit 1
-          fi
-
-          # Same exchange the pebble tool does after `pebble login`, with its public Firebase API key.
-          api_key=$("$(pipx environment --value PIPX_LOCAL_VENVS)/pebble-tool/bin/python" -c \
-            'from pebble_tool.firebase_account import DEFAULT_FIREBASE_API_KEY as k; print(k)')
-          id_token=$(curl -fsS "https://securetoken.googleapis.com/v1/token?key=$api_key" \
-            --data-urlencode grant_type=refresh_token \
-            --data-urlencode "refresh_token=$PEBBLE_REFRESH_TOKEN" | jq -r .id_token)
-          echo "::add-mask::$id_token"
-
-          pebble publish --pbw build/udisc.pbw --version "$version" \
-            --release-notes "$(cat store/release-notes.txt)" \
-            --firebase-id-token "$id_token" --is-published --non-interactive
+    uses: ./.github/workflows/watchapp.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+      publish: ${{ github.ref == 'refs/heads/main' }}
+    secrets: inherit
 
   # Keeps dev in sync with every change to main, with or without a release.
   # This must run after the release job, because release commits do not trigger workflows.

@@ -34,7 +34,8 @@ The store shows "Android + iOS" for every watchapp; the description states that 
 
 ## Releases
 
-The `watchapp` job in `.github/workflows/release.yml` runs after each patches release:
+`.github/workflows/watchapp.yml` runs after each patches release (called by `release.yml`), and can be
+run by hand for a release tag (`gh workflow run watchapp.yml -f tag=v1.0.0 -f publish=true`):
 
 1. Builds the watchapp and attaches `udisc-watchapp-<version>.pbw` to the GitHub release (dev pre-releases
    too).
