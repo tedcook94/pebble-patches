@@ -8,7 +8,7 @@
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "Scorecard for UDisc",
+    "displayName": "UDisc",
     "uuid": "1ca3b862-5d92-43cb-85e2-f0b1b8c3ffc2",
     "sdkVersion": "3",
     "targetPlatforms": [

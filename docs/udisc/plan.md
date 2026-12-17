@@ -187,9 +187,21 @@ Presses per player: par 2, bogey 3, birdie 3, skip 1.
 
 Left out of version 1: full-stats (per-throw) scoring, and distance to the basket from phone GPS.
 
+## Pebble app store
+
+- Listing: https://apps.repebble.com/2deda7bc503a4cea914c7092 (store app ID `2deda7bc503a4cea914c7092`),
+  "Scorecard for UDisc", category Tools & Utilities, version 1.0.0, created 2026-12-16 with the store
+  icons from `watchapps/udisc/store/`. Creating an app lists it immediately even without
+  `--is-published`, so it's unlisted in the dashboard until the patch is released.
+- The first listing (`0e072a559a92442eb59f54b4`) was deleted: it got a store-generated icon and the wrong
+  category, and `pebble publish` can't change either after creation (the dashboard can't change the
+  category). Recreating it with the same UUID worked.
+- The store shows the permission "Exchange messages with com.regasoftware.udisc", from `companionApp`.
+- Assets and the publish command: `watchapps/udisc/store/`.
+
 ## Watchapp (step 5)
 
-Code: `watchapps/udisc` ("Scorecard for UDisc"). C, Pebble SDK 4.44, `pebble` tool 5.4.
+Code: `watchapps/udisc`. Store listing name "Scorecard for UDisc" (`pebble publish --name`); launcher name "UDisc" (`displayName`, about 12 characters fit next to the icon). C, Pebble SDK 4.44, `pebble` tool 5.4.
 
 - **Targets: all Pebbles.** aplite (Pebble/Steel, B&W, 24 KB app memory), basalt (Time), chalk (Time Round),
   diorite (Pebble 2), emery (Time 2), flint (Pebble 2 Duo), gabbro (Round 2, 260×260). aplite uses
