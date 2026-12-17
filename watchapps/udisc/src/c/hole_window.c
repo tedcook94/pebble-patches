@@ -30,6 +30,8 @@ static GFont s_font_info;
 static GFont s_font_row;
 static GFont s_font_small;
 static GFont s_font_big;
+static GFont s_font_score;  // Hole score in rectangular rows.
+static GFont s_font_toast;
 
 static int s_hole;
 static int s_cursor;  // Index into s_order.
@@ -89,7 +91,7 @@ static void draw_toast(GContext *ctx, GRect bounds) {
   graphics_context_set_text_color(ctx, GColorWhite);
   // Offset measured from rendered glyphs so the text is vertically centered in the box.
   int text_top = box.origin.y + IF_LARGE(3, 7) + (height - 40) / 2;
-  draw_text(ctx, s_toast, s_font_title, GRect(box.origin.x + 4, text_top, box.size.w - 8, height - 8),
+  draw_text(ctx, s_toast, s_font_toast, GRect(box.origin.x + 4, text_top, box.size.w - 8, height - 8),
             GTextAlignmentCenter);
 }
 
@@ -158,13 +160,13 @@ static void draw_round_layout(GContext *ctx, GRect bounds) {
   round_format_hole_info(s_hole, info, sizeof(info));
 
   graphics_context_set_text_color(ctx, GColorBlack);
-  draw_text(ctx, title, s_font_title, GRect(0, ROUND_Y(h, 5), w, 30), GTextAlignmentCenter);
-  draw_text(ctx, info, s_font_info, GRect(0, ROUND_Y(h, 25), w, 24), GTextAlignmentCenter);
+  draw_text(ctx, title, s_font_title, GRect(0, ROUND_Y(h, 2), w, 32), GTextAlignmentCenter);
+  draw_text(ctx, info, s_font_info, GRect(0, ROUND_Y(h, 26), w, 26), GTextAlignmentCenter);
 
-  draw_neighbor(ctx, bounds, s_cursor - 1, ROUND_Y(h, 42));
+  draw_neighbor(ctx, bounds, s_cursor - 1, ROUND_Y(h, 46));
 
   // The band fits its contents (fonts don't scale with the screen): name, score, total.
-  int band_top = ROUND_Y(h, 66);
+  int band_top = ROUND_Y(h, 69);
   // Bitham 42 has about 12 px of empty space above its digits.
   int score_top = band_top + IF_LARGE(20, 13);
   int total_top = score_top + 46;
@@ -194,11 +196,11 @@ static void draw_round_layout(GContext *ctx, GRect bounds) {
 // Rectangular screens: a header and one row per player.
 static void draw_rect_layout(GContext *ctx, GRect bounds) {
   int w = bounds.size.w;
-  int title_height = IF_LARGE(26, 20);
-  int info_height = IF_LARGE(20, 16);
+  int title_height = IF_LARGE(32, 26);
+  int info_height = IF_LARGE(26, 20);
   int header_height = title_height + info_height + 2;
-  int row_height = IF_LARGE(38, 30);
-  int score_width = IF_LARGE(34, 26);
+  int row_height = IF_LARGE(38, 32);
+  int score_width = IF_LARGE(34, 30);
   int relative_width = (g_round.flags & FLAG_HIDE_OVERALL_SCORE) ? 0 : IF_LARGE(42, 32);
 
   char title[24];
@@ -229,10 +231,11 @@ static void draw_rect_layout(GContext *ctx, GRect bounds) {
     char score[4];
     format_score(player, s_hole, score, sizeof(score));
     // Offsets measured from rendered glyphs so each font is vertically centered in the row.
-    int text_y = row.origin.y + IF_LARGE(0, -2);
+    int text_y = row.origin.y + IF_LARGE(0, -1);
+    int score_y = row.origin.y + IF_LARGE(0, -3);
     int name_width = w - 6 - score_width - relative_width;
     draw_text(ctx, g_round.name[player], s_font_row, GRect(4, text_y, name_width, row_height), GTextAlignmentLeft);
-    draw_text(ctx, score, s_font_row, GRect(w - score_width - 2, text_y, score_width, row_height),
+    draw_text(ctx, score, s_font_score, GRect(w - score_width - 2, score_y, score_width, row_height),
               GTextAlignmentRight);
     if (relative_width) {
       char relative[8];
@@ -483,15 +486,21 @@ static void window_unload(Window *window) {
 
 void hole_window_push(void) {
 #ifdef LARGE_SCREEN
+  // One step above the standard menu, which is larger on these screens.
+  s_font_title = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
+  s_font_info = fonts_get_system_font(FONT_KEY_GOTHIC_24);
+  s_font_row = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
+  s_font_score = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
+  s_font_small = fonts_get_system_font(FONT_KEY_GOTHIC_24);
+  s_font_toast = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+#else
+  // Matches the standard menu: titles Gothic 24 bold, subtitles Gothic 18.
   s_font_title = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
   s_font_info = fonts_get_system_font(FONT_KEY_GOTHIC_18);
-  s_font_row = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
-  s_font_small = fonts_get_system_font(FONT_KEY_GOTHIC_24);
-#else
-  s_font_title = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
-  s_font_info = fonts_get_system_font(FONT_KEY_GOTHIC_14);
   s_font_row = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  s_font_score = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
   s_font_small = fonts_get_system_font(FONT_KEY_GOTHIC_18);
+  s_font_toast = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
 #endif
   s_font_big = fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD);
 
