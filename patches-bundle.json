@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-18T05:36:41",
-  "description": "## [1.0.1-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.0...v1.0.1-dev.1) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* enlarge the pebble watchapp text and show the time ([25c26ef](https://github.com/tedcook94/pebble-patches/commit/25c26efb85d22e371046b08ca5c8feb209b0502e))",
-  "download_url": "https://github.com/tedcook94/pebble-patches/releases/download/v1.0.1-dev.1/patches-1.0.1-dev.1.mpp",
+  "created_at": "2026-12-18T05:39:39",
+  "description": "## [1.0.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.0...v1.0.1) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* enlarge the pebble watchapp text and show the time ([25c26ef](https://github.com/tedcook94/pebble-patches/commit/25c26efb85d22e371046b08ca5c8feb209b0502e))",
+  "download_url": "https://github.com/tedcook94/pebble-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
   "signature_download_url": "",
-  "version": "1.0.1-dev.1",
+  "version": "1.0.1",
   "public_key": "rb5Wq/I8fQdeNovzccoOnSZBYTj2LUgYxa2IMFClL3U="
 }
