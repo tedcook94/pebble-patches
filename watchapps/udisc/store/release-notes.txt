@@ -1,1 +1,1 @@
-Pressing Down on a player with no score now sets one under par, like the UDisc app.
+The "Start a round" and "Finish the round" messages are now centered on the screen.
