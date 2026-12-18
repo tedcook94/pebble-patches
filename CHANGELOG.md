@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/tedcook94/pebble-patches/compare/v1.0.2...v1.0.3) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* center the pebble watchapp's message screens ([45aec63](https://github.com/tedcook94/pebble-patches/commit/45aec63cff793c21b7b650d6de76e66f39433d36))
+
 ## [1.0.3-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.2...v1.0.3-dev.1) (2026-12-18)
 
 ### 🐛 Bug Fixes
