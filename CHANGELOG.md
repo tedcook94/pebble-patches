@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.0...v1.0.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* enlarge the pebble watchapp text and show the time ([25c26ef](https://github.com/tedcook94/pebble-patches/commit/25c26efb85d22e371046b08ca5c8feb209b0502e))
+
 ## [1.0.1-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.0...v1.0.1-dev.1) (2026-12-18)
 
 ### 🐛 Bug Fixes
