@@ -24,6 +24,7 @@
 
 static Window *s_window;
 static Layer *s_canvas;
+static StatusBarLayer *s_status_bar;
 
 static GFont s_font_title;
 static GFont s_font_info;
@@ -101,11 +102,8 @@ static void hole_title(char *buffer, size_t size) {
 
 #if defined(PBL_ROUND)
 
-// Round screens, stacked on the vertical midline:
-//   hole title, hole info, previous player, [band: name, hole score, total], next player.
-// Positions are in Pebble Time Round units (180 px) and scaled to the screen height.
-#define ROUND_BASE 180
-#define ROUND_Y(h, y) ((y) * (h) / ROUND_BASE)
+// Round screens, stacked on the vertical midline below the status bar:
+//   hole title, par and distance, then players around the selected one, which is shown in a band.
 
 static int isqrt(int value) {
   int root = 0;
@@ -121,12 +119,6 @@ static int chord_width(GRect bounds, int y) {
   return width > 0 ? width : 0;
 }
 
-static void draw_centered(GContext *ctx, GRect bounds, const char *text, GFont font, int top, int height,
-                          int text_center_y) {
-  int width = chord_width(bounds, text_center_y);
-  draw_text(ctx, text, font, GRect((bounds.size.w - width) / 2, top, width, height), GTextAlignmentCenter);
-}
-
 static int text_width(const char *text, GFont font) {
   return graphics_text_layout_get_content_size(text, font, GRect(0, 0, 400, 40), GTextOverflowModeFill,
                                                GTextAlignmentLeft).w;
@@ -140,7 +132,7 @@ static void draw_neighbor(GContext *ctx, GRect bounds, int index, int top) {
   char score_text[4];
   format_score(player, s_hole, score_text, sizeof(score_text));
   snprintf(score, sizeof(score), "  %s", score_text);
-  int height = IF_LARGE(28, 22);
+  int height = IF_LARGE(30, 28);
   int available = chord_width(bounds, top + height / 2 + 2);
   int score_width = text_width(score, s_font_small);
   int name_width = text_width(g_round.name[player], s_font_small);
@@ -151,76 +143,115 @@ static void draw_neighbor(GContext *ctx, GRect bounds, int index, int top) {
   draw_text(ctx, score, s_font_small, GRect(left + name_width, top, score_width + 2, height), GTextAlignmentLeft);
 }
 
-static void draw_round_layout(GContext *ctx, GRect bounds) {
+// The selected player: the hole score centered on the screen, the name centered in the space to its
+// left and the total centered in the space to its right.
+static void draw_band(GContext *ctx, GRect bounds, int band_top, int band_height) {
   int w = bounds.size.w;
-  int h = bounds.size.h;
-  char title[24];
-  char info[32];
-  hole_title(title, sizeof(title));
-  round_format_hole_info(s_hole, info, sizeof(info));
-
-  graphics_context_set_text_color(ctx, GColorBlack);
-  draw_text(ctx, title, s_font_title, GRect(0, ROUND_Y(h, 2), w, 32), GTextAlignmentCenter);
-  draw_text(ctx, info, s_font_info, GRect(0, ROUND_Y(h, 26), w, 26), GTextAlignmentCenter);
-
-  draw_neighbor(ctx, bounds, s_cursor - 1, ROUND_Y(h, 46));
-
-  // The band fits its contents (fonts don't scale with the screen): name, score, total.
-  int band_top = ROUND_Y(h, 69);
-  // Bitham 42 has about 12 px of empty space above its digits.
-  int score_top = band_top + IF_LARGE(20, 13);
-  int total_top = score_top + 46;
-  int band_bottom = total_top + IF_LARGE(30, 25);
   graphics_context_set_fill_color(ctx, HIGHLIGHT_COLOR);
-  graphics_fill_rect(ctx, GRect(0, band_top, w, band_bottom - band_top), 0, GCornerNone);
+  graphics_fill_rect(ctx, GRect(0, band_top, w, band_height), 0, GCornerNone);
 
   int player = current_player();
   char score[4];
   char relative[8];
-  char total[16] = "";
   format_score(player, s_hole, score, sizeof(score));
   format_relative(player, relative, sizeof(relative));
-  if (relative[0]) snprintf(total, sizeof(total), "Total %s", relative);
+
+  int usable = chord_width(bounds, band_top + band_height / 2);
+  int left = (w - usable) / 2;
+  int right = left + usable;
+  int score_width = text_width(score, s_font_big);
+  int score_left = (w - score_width) / 2;
+  int score_right = score_left + score_width;
+  int padding = 10;
 
   graphics_context_set_text_color(ctx, GColorWhite);
-  int name_top = band_top - 4;
-  draw_centered(ctx, bounds, g_round.name[player], s_font_row, name_top, 30, band_top + 12);
-  draw_text(ctx, score, s_font_big, GRect(0, score_top, w, 50), GTextAlignmentCenter);
-  draw_text(ctx, total, s_font_small, GRect(0, total_top, w, 30), GTextAlignmentCenter);
+  // Offsets measured from rendered glyphs so each font is vertically centered in the band.
+  draw_text(ctx, g_round.name[player], s_font_row,
+            GRect(left, band_top + IF_LARGE(6, 3), score_left - padding - left, band_height),
+            GTextAlignmentCenter);
+  draw_text(ctx, score, s_font_big, GRect(score_left - 2, band_top + IF_LARGE(-2, 0), score_width + 4, band_height),
+            GTextAlignmentCenter);
+  draw_text(ctx, relative, s_font_small,
+            GRect(score_right + padding, band_top + IF_LARGE(6, 5), right - score_right - padding, band_height),
+            GTextAlignmentCenter);
+}
 
-  draw_neighbor(ctx, bounds, s_cursor + 1, band_bottom + ROUND_Y(h, 2));
+static void draw_round_layout(GContext *ctx, GRect bounds, int top) {
+  int w = bounds.size.w;
+  char title[24];
+  char info[32];
+  hole_title(title, sizeof(title));
+  round_format_hole_info(s_hole, info, sizeof(info));
+
+  graphics_context_set_text_color(ctx, GColorBlack);
+  int title_top = top + IF_LARGE(0, -4);
+  int info_top = title_top + IF_LARGE(28, 24);
+  draw_text(ctx, title, s_font_title, GRect(0, title_top, w, 32), GTextAlignmentCenter);
+  draw_text(ctx, info, s_font_info, GRect(0, info_top, w, 30), GTextAlignmentCenter);
+
+  // A window of players around the cursor, like a scrolling list: one player above the band when
+  // possible, the rest below. At the start of the card the band moves up so no slot is empty. At the
+  // end, the Round 2 moves it down; the Time Round keeps it in the middle, because the bottom of its
+  // circle is too narrow for the band.
+  int slots = IF_LARGE(4, 3);
+  if (slots > g_round.player_count) slots = g_round.player_count;
+  int first = s_cursor - 1;
+#ifdef LARGE_SCREEN
+  if (first > g_round.player_count - slots) first = g_round.player_count - slots;
+#endif
+  if (first < 0) first = 0;
+  int last = first + slots - 1;
+  if (last >= g_round.player_count) last = g_round.player_count - 1;
+
+  // Sized so the last slot ends where the circle is still wide (about 86% of the height on the Round 2).
+  int row_height = IF_LARGE(30, 28);
+  int band_height = IF_LARGE(50, 44);
+  int band_gap = IF_LARGE(5, 4);
+  int y = info_top + IF_LARGE(30, 26);
+  for (int i = first; i <= last; i++) {
+    if (i != s_cursor) {
+      draw_neighbor(ctx, bounds, i, y);
+      y += row_height;
+      continue;
+    }
+    y += band_gap;
+    draw_band(ctx, bounds, y, band_height);
+    y += band_height + band_gap;
+  }
 }
 
 #else
 
-// Rectangular screens: a header and one row per player.
-static void draw_rect_layout(GContext *ctx, GRect bounds) {
+// Rectangular screens: a header and one row per player, below the status bar.
+static void draw_rect_layout(GContext *ctx, GRect bounds, int top) {
   int w = bounds.size.w;
   int title_height = IF_LARGE(32, 26);
   int info_height = IF_LARGE(26, 20);
-  int header_height = title_height + info_height + 2;
-  int row_height = IF_LARGE(38, 32);
-  int score_width = IF_LARGE(34, 30);
-  int relative_width = (g_round.flags & FLAG_HIDE_OVERALL_SCORE) ? 0 : IF_LARGE(42, 32);
+  int header_bottom = top + title_height + info_height + 2;
+  int row_height = IF_LARGE(42, 38);
+  int score_width = IF_LARGE(40, 36);
+  int relative_width = (g_round.flags & FLAG_HIDE_OVERALL_SCORE) ? 0 : IF_LARGE(44, 36);
 
   char title[24];
   char info[32];
   hole_title(title, sizeof(title));
   round_format_hole_info(s_hole, info, sizeof(info));
   graphics_context_set_text_color(ctx, GColorBlack);
-  draw_text(ctx, title, s_font_title, GRect(4, -4, w - 8, title_height + 4), GTextAlignmentLeft);
-  draw_text(ctx, info, s_font_info, GRect(4, title_height - 4, w - 8, info_height + 4), GTextAlignmentLeft);
+  draw_text(ctx, title, s_font_title, GRect(4, top - 4, w - 8, title_height + 4), GTextAlignmentLeft);
+  draw_text(ctx, info, s_font_info, GRect(4, top + title_height - 4, w - 8, info_height + 4), GTextAlignmentLeft);
   graphics_context_set_stroke_color(ctx, GColorBlack);
-  graphics_draw_line(ctx, GPoint(0, header_height - 1), GPoint(w, header_height - 1));
+  graphics_draw_line(ctx, GPoint(0, header_bottom - 1), GPoint(w, header_bottom - 1));
 
-  int visible = (bounds.size.h - header_height) / row_height;
-  if (visible < 1) visible = 1;
+  // Scroll so the cursor's row is fully visible; a partial row may show below the full ones.
+  int fully_visible = (bounds.size.h - header_bottom) / row_height;
+  if (fully_visible < 1) fully_visible = 1;
   if (s_cursor < s_scroll) s_scroll = s_cursor;
-  if (s_cursor >= s_scroll + visible) s_scroll = s_cursor - visible + 1;
+  if (s_cursor >= s_scroll + fully_visible) s_scroll = s_cursor - fully_visible + 1;
 
-  for (int i = s_scroll; i < g_round.player_count && i < s_scroll + visible; i++) {
+  for (int i = s_scroll; i < g_round.player_count; i++) {
+    GRect row = GRect(0, header_bottom + (i - s_scroll) * row_height, w, row_height);
+    if (row.origin.y >= bounds.size.h) break;
     int player = s_order[i];
-    GRect row = GRect(0, header_height + (i - s_scroll) * row_height, w, row_height);
     bool selected = i == s_cursor;
     if (selected) {
       graphics_context_set_fill_color(ctx, HIGHLIGHT_COLOR);
@@ -231,17 +262,17 @@ static void draw_rect_layout(GContext *ctx, GRect bounds) {
     char score[4];
     format_score(player, s_hole, score, sizeof(score));
     // Offsets measured from rendered glyphs so each font is vertically centered in the row.
-    int text_y = row.origin.y + IF_LARGE(0, -1);
-    int score_y = row.origin.y + IF_LARGE(0, -3);
+    int name_y = row.origin.y + IF_LARGE(2, 0);
+    int score_y = row.origin.y + IF_LARGE(1, -1);
     int name_width = w - 6 - score_width - relative_width;
-    draw_text(ctx, g_round.name[player], s_font_row, GRect(4, text_y, name_width, row_height), GTextAlignmentLeft);
+    draw_text(ctx, g_round.name[player], s_font_row, GRect(4, name_y, name_width, row_height), GTextAlignmentLeft);
     draw_text(ctx, score, s_font_score, GRect(w - score_width - 2, score_y, score_width, row_height),
               GTextAlignmentRight);
     if (relative_width) {
       char relative[8];
       format_relative(player, relative, sizeof(relative));
       draw_text(ctx, relative, s_font_small,
-                GRect(w - score_width - relative_width - 2, row.origin.y + IF_LARGE(2, 3),
+                GRect(w - score_width - relative_width - 4, row.origin.y + IF_LARGE(2, 2),
                       relative_width, row_height), GTextAlignmentRight);
     }
   }
@@ -259,7 +290,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   } else if (s_round_finished) {
     draw_message(ctx, bounds, "Finish the round on your phone");
   } else {
-    PBL_IF_ROUND_ELSE(draw_round_layout, draw_rect_layout)(ctx, bounds);
+    PBL_IF_ROUND_ELSE(draw_round_layout, draw_rect_layout)(ctx, bounds, STATUS_BAR_LAYER_HEIGHT);
   }
   draw_toast(ctx, bounds);
 }
@@ -477,32 +508,39 @@ static void window_load(Window *window) {
   s_canvas = layer_create(layer_get_bounds(root));
   layer_set_update_proc(s_canvas, canvas_update);
   layer_add_child(root, s_canvas);
+
+  // Shows the time. Drawn over the canvas, whose layouts start below it.
+  s_status_bar = status_bar_layer_create();
+  status_bar_layer_set_colors(s_status_bar, GColorWhite, GColorBlack);
+  layer_add_child(root, status_bar_layer_get_layer(s_status_bar));
 }
 
 static void window_unload(Window *window) {
+  status_bar_layer_destroy(s_status_bar);
+  s_status_bar = NULL;
   layer_destroy(s_canvas);
   s_canvas = NULL;
 }
 
 void hole_window_push(void) {
 #ifdef LARGE_SCREEN
-  // One step above the standard menu, which is larger on these screens.
   s_font_title = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
   s_font_info = fonts_get_system_font(FONT_KEY_GOTHIC_24);
   s_font_row = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
-  s_font_score = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
-  s_font_small = fonts_get_system_font(FONT_KEY_GOTHIC_24);
+  s_font_score = fonts_get_system_font(FONT_KEY_BITHAM_30_BLACK);
+  s_font_small = fonts_get_system_font(FONT_KEY_GOTHIC_28);
+  s_font_big = fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD);
   s_font_toast = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
 #else
-  // Matches the standard menu: titles Gothic 24 bold, subtitles Gothic 18.
+  // Names at the largest Gothic size; the hole score in a larger, rounded font.
   s_font_title = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
-  s_font_info = fonts_get_system_font(FONT_KEY_GOTHIC_18);
-  s_font_row = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
-  s_font_score = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
-  s_font_small = fonts_get_system_font(FONT_KEY_GOTHIC_18);
+  s_font_info = fonts_get_system_font(PBL_IF_ROUND_ELSE(FONT_KEY_GOTHIC_24, FONT_KEY_GOTHIC_18));
+  s_font_row = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
+  s_font_score = fonts_get_system_font(FONT_KEY_BITHAM_30_BLACK);
+  s_font_small = fonts_get_system_font(FONT_KEY_GOTHIC_24);
+  s_font_big = fonts_get_system_font(FONT_KEY_BITHAM_34_MEDIUM_NUMBERS);
   s_font_toast = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
 #endif
-  s_font_big = fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD);
 
   s_window = window_create();
   window_set_click_config_provider(s_window, click_config);

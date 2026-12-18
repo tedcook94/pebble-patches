@@ -191,9 +191,18 @@ still waiting to be sent, keep the local value for that cell.
 
 Buttons: Back (left); Up, Select, Down (right).
 
-**Hole screen:** header `Hole 7 · Par 3 · 312 ft`. One row per player: name, hole score (`–` if none),
-round total relative to par (hidden if UDisc hides overall scores). Order follows UDisc. The cursor
-starts on the first player without a score.
+**Hole screen:** status bar with the time, header `Hole 7` / `Par 3   312 ft`. Per player: name, hole
+score (`–` if none), round total relative to par (hidden if UDisc hides overall scores). Order follows
+UDisc. The cursor starts on the first player without a score.
+
+Layout (watchapp 1.0.2, after a real round showed 1.0.1's text was too small):
+- Rectangular: one row per player, names Gothic 28 bold, hole score Bitham 30 Black, total Gothic 24.
+  144×168 shows two players and part of a third; the Time 2 three and part of a fourth.
+- Round: players in a window around the selected one, which is a band reading "name  score  total"
+  (score centered, name and total centered in the space either side). Time Round: 3 slots, the band
+  never in the bottom slot (too narrow); Round 2: 4 slots, ending at ~86% of the height.
+- No unread-notification indicator: the SDK gives apps no access to notifications. Notifications still
+  pop up over the app.
 
 | Button | Action |
 |---|---|
