@@ -367,8 +367,9 @@ static void change_score(int delta) {
   int player = current_player();
   int score = g_round.score[player][s_hole];
   if (score == SCORE_NONE) {
-    // The first press sets par, like UDisc's Wear OS app.
-    score = g_round.par[s_hole];
+    // Like UDisc's apps: Up starts at par, Down at one under par.
+    score = delta > 0 ? g_round.par[s_hole] : g_round.par[s_hole] - 1;
+    if (score < 1) score = 1;
   } else {
     score += delta;
     if (score < 1) score = SCORE_NONE;

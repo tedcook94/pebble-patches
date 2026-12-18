@@ -1,3 +1,9 @@
+## [1.0.2-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.1...v1.0.2-dev.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* set one under par when pressing down on an unscored hole ([bc6462d](https://github.com/tedcook94/pebble-patches/commit/bc6462d5948128c3e68eb78d47c981a8d6697d9d))
+
 ## [1.0.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.0...v1.0.1) (2026-12-18)
 
 ### 🐛 Bug Fixes

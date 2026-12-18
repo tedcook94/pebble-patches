@@ -2,7 +2,7 @@ Keep score for your UDisc disc golf rounds from your wrist.
 
 Start a round in UDisc and this app opens on your Pebble with the current hole, par and distance, and everyone on your card. Scores sync both ways, so you can switch between watch and phone at any time.
 
-• Up/Down: the first press sets par, then +1/−1
+• Up sets par and Down one under par, then +1/−1
 • Select: next player; after the last player, the next hole
 • Hold Up/Down: previous/next hole
 • Hold Select: go to hole, round summary, finish on phone

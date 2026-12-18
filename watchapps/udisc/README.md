@@ -9,7 +9,7 @@ Runs on every Pebble: aplite, basalt, chalk, diorite, emery, flint and gabbro.
 
 | Button | Action |
 |---|---|
-| Up / Down | First press sets par, then +1 / -1. Below 1 clears the score. |
+| Up / Down | With no score: Up sets par, Down one under par. Then +1 / -1. Below 1 clears the score. |
 | Select | Next player. After the last player, moves to the next hole. On the last hole, shows "Finish the round on your phone" and opens UDisc's final review page. |
 | Back | Previous player. On the first player, the previous hole's last player. |
 | Hold Back | Exit (the round stays on the phone) |
