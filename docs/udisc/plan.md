@@ -206,7 +206,7 @@ Layout (watchapp 1.0.2, after a real round showed 1.0.1's text was too small):
 
 | Button | Action |
 |---|---|
-| Up / Down | If the player has no score: set it to par. Otherwise ±1. Going below 1 clears it to `–`. |
+| Up / Down | If the player has no score: Up sets par, Down one under par (at least 1), like UDisc's apps. Otherwise ±1. Going below 1 clears it to `–`. |
 | Select | Next player. A player with no score stays unscored (for someone who left early). After the last player: short vibration, "Hole 7 saved" for about 1 second, then the next hole. On the last hole: "Finish the round on your phone", and the phone opens UDisc's final review page (`FINISH_ON_PHONE`); Back returns to the hole. |
 | Back | Previous player. On the first player, the previous hole's last player (nothing on the starting hole). |
 | Hold Back | Exit the app (the round stays on the phone). With no round loaded, a short Back also exits. |
@@ -221,7 +221,7 @@ Layout (watchapp 1.0.2, after a real round showed 1.0.1's text was too small):
 - **Auto-open:** the watchapp opens when a round starts on the phone and closes when it ends
   (`startAppOnTheWatch` / `stopAppOnTheWatch`). Patch option, on by default.
 
-Presses per player: par 2, bogey 3, birdie 3, skip 1.
+Presses per player: par 2, bogey 3, birdie 2, skip 1.
 
 Left out of version 1: full-stats (per-throw) scoring, and distance to the basket from phone GPS.
 

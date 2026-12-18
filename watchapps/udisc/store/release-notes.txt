@@ -1,1 +1,1 @@
-Bigger text, the time at the top of the screen, and a more compact layout on round watches.
+Pressing Down on a player with no score now sets one under par, like the UDisc app.
