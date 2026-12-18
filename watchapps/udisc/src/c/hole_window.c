@@ -73,10 +73,18 @@ static void draw_text(GContext *ctx, const char *text, GFont font, GRect rect, G
 
 // region Drawing
 
+// Centered horizontally and vertically in the space below the status bar, however many lines it wraps to.
 static void draw_message(GContext *ctx, GRect bounds, const char *text) {
-  GRect rect = grect_inset(bounds, GEdgeInsets(bounds.size.h / 3, 12, 0, 12));
+  int margin = PBL_IF_ROUND_ELSE(24, 10);
+  int top = STATUS_BAR_LAYER_HEIGHT;
+  GRect area = GRect(margin, top, bounds.size.w - 2 * margin, bounds.size.h - top);
+  GSize size = graphics_text_layout_get_content_size(text, s_font_row, area, GTextOverflowModeWordWrap,
+                                                     GTextAlignmentCenter);
+  // Gothic places glyphs low in their line box; the offset was measured so the text looks centered.
+  int y = top + (area.size.h - size.h) / 2 - 6;
   graphics_context_set_text_color(ctx, GColorBlack);
-  graphics_draw_text(ctx, text, s_font_row, rect, GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+  graphics_draw_text(ctx, text, s_font_row, GRect(area.origin.x, y, area.size.w, size.h + 4),
+                     GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
 }
 
 static void draw_status(GContext *ctx, GRect bounds) {
