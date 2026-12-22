@@ -39,11 +39,14 @@ private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
  * @param packageName The app's package name, which is kept unchanged.
  * @param originalSignatureSha1 SHA-1 of the app's original signing certificate, as lowercase hex.
  * @param compatibility The app this patch applies to.
+ * @param composeMapsExtension For apps that use Google's Compose Maps library, the extension that holds
+ *   MapStyleCache; adds [mapsComposeStylePatch].
  */
 fun gmsCoreSupportPatch(
     packageName: String,
     originalSignatureSha1: String,
     compatibility: Compatibility,
+    composeMapsExtension: String? = null,
 ) = patch(
     name = "GmsCore support",
     description = "Uses GmsCore (MicroG-RE) instead of Google Play services, so maps and Google sign-in " +
@@ -51,6 +54,8 @@ fun gmsCoreSupportPatch(
     default = true,
 ) {
     compatibleWith(compatibility)
+
+    if (composeMapsExtension != null) dependsOn(mapsComposeStylePatch(composeMapsExtension))
 
     availability { installer, _ ->
         when (installer) {
