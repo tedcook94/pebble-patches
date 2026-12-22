@@ -1,3 +1,9 @@
+## [1.0.4-dev.2](https://github.com/tedcook94/pebble-patches/compare/v1.0.4-dev.1...v1.0.4-dev.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* skip map styles on microg versions that crash ([526e561](https://github.com/tedcook94/pebble-patches/commit/526e561d69d088e78566bad7d8ba7e7f6822d174))
+
 ## [1.0.4-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.3...v1.0.4-dev.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
