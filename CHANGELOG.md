@@ -1,3 +1,9 @@
+## [1.0.4-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.3...v1.0.4-dev.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* avoid redundant map restyles with microg ([53c75e3](https://github.com/tedcook94/pebble-patches/commit/53c75e35b55a6b24e77c3879a13674ed0a8735f9))
+
 ## [1.0.3](https://github.com/tedcook94/pebble-patches/compare/v1.0.2...v1.0.3) (2026-12-18)
 
 ### 🐛 Bug Fixes
