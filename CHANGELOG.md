@@ -1,3 +1,9 @@
+## [1.0.4-dev.3](https://github.com/tedcook94/pebble-patches/compare/v1.0.4-dev.2...v1.0.4-dev.3) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* restore map styles ([e5bb1aa](https://github.com/tedcook94/pebble-patches/commit/e5bb1aaf365f7f55db0735daa866890263376815)), closes [#440](https://github.com/tedcook94/pebble-patches/issues/440)
+
 ## [1.0.4-dev.2](https://github.com/tedcook94/pebble-patches/compare/v1.0.4-dev.1...v1.0.4-dev.2) (2026-12-22)
 
 ### 🐛 Bug Fixes
