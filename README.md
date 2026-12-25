@@ -21,6 +21,19 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
+### Set up MicroG
+
+The `GmsCore support` patch needs [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases/latest)
+**8.0.0 or later** for maps and location:
+
+1. Install Morphe MicroG. It installs next to MicroG 7 and copies your accounts from it.
+2. In Android's settings, set MicroG's location permission to "Allow all the time".
+3. In MicroG's settings, turn on the Wi-Fi, cell and online location options.
+
+Without steps 2 and 3, UDisc can't find your location and its map opens in Minnesota.
+
+If you patched UDisc with v1.0.x of these patches, patch it again before you uninstall MicroG 7.
+
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->

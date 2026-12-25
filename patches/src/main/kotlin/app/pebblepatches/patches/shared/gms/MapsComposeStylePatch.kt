@@ -29,8 +29,7 @@ private object MapPropertiesClassFingerprint : Fingerprint(
  * MapProperties constructor passes its style through MapStyleCache, which returns the earlier instance
  * for identical style JSON, so the app keeps its style and setMapStyle only runs on a real change.
  *
- * MicroG-RE fixed the crash in 7.6.3-dev.5, but each avoided restyle still saves a full style reload. On
- * 7.6.2 this lowers the crash risk but can't remove it, because each new map still gets its style once.
+ * Morphe MicroG 8.0.0 fixed the crash, but each avoided restyle still saves a full style reload.
  *
  * @param extension The extension that contains the `app.pebblepatches.extension.shared` classes.
  */
