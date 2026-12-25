@@ -37,7 +37,7 @@ If you patched UDisc with v1.0.x of these patches, patch it again before you uni
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.4-dev.3](https://github.com/tedcook94/pebble-patches/releases/tag/v1.0.4-dev.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0-dev.1](https://github.com/tedcook94/pebble-patches/releases/tag/v1.1.0-dev.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

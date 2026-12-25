@@ -1,3 +1,9 @@
+## [1.1.0-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.4-dev.3...v1.1.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* support morphe microg 8 ([a27f838](https://github.com/tedcook94/pebble-patches/commit/a27f83801ee2ad16e8bcfc2eea1c352614a92adc))
+
 ## [1.0.4-dev.3](https://github.com/tedcook94/pebble-patches/compare/v1.0.4-dev.2...v1.0.4-dev.3) (2026-12-23)
 
 ### 🐛 Bug Fixes
