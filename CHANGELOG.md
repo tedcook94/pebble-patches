@@ -1,3 +1,9 @@
+## [1.1.0-dev.2](https://github.com/tedcook94/pebble-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* tell users when microg or its location permission is missing ([7707da5](https://github.com/tedcook94/pebble-patches/commit/7707da56ee12a41578c6136e1138e67a3d801fff))
+
 ## [1.1.0-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.0.4-dev.3...v1.1.0-dev.1) (2026-12-25)
 
 ### ✨ New Features
