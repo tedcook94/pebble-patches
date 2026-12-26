@@ -30,7 +30,8 @@ The `GmsCore support` patch needs [Morphe MicroG](https://github.com/MorpheApp/M
 2. In Android's settings, set MicroG's location permission to "Allow all the time".
 3. In MicroG's settings, turn on the Wi-Fi, cell and online location options.
 
-Without steps 2 and 3, UDisc can't find your location and its map opens in Minnesota.
+Without step 2, UDisc freezes when you open a map. Without step 3, it may not find your location, and its map
+opens in Minnesota. UDisc tells you if MicroG or its permission is missing.
 
 If you patched UDisc with v1.0.x of these patches, patch it again before you uninstall MicroG 7.
 

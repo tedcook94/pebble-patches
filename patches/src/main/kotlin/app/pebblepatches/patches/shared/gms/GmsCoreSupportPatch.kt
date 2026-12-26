@@ -15,6 +15,7 @@ package app.pebblepatches.patches.shared.gms
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
@@ -30,6 +31,8 @@ import app.pebblepatches.patches.shared.gms.GmsCoreConstants.PERMISSIONS
 
 private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
 private const val GMS_CORE_CONNECTION = "Lapp/pebblepatches/extension/shared/GmsCoreConnection;"
+private const val GMS_CORE_PROMPT = "Lapp/pebblepatches/extension/shared/GmsCorePrompt;"
+private const val GMS_CORE_MISSING_ACTIVITY = "app.pebblepatches.extension.shared.GmsCoreMissingActivity"
 
 /**
  * Creates a patch that routes an app's Google Play services calls to GmsCore (Morphe MicroG).
@@ -74,12 +77,27 @@ fun gmsCoreSupportPatch(
 
     execute {
         // Play services checks would otherwise ask the user to install Google Play services.
-        GooglePlayUtilityFingerprint.method.returnEarly(0)
+        GooglePlayUtilityFingerprint.method.let { method ->
+            // The method is static and has no wide parameters, so the index is the register number.
+            val contextRegister = method.parameterTypes.indexOfFirst { it.toString() == "Landroid/content/Context;" }
+            check(contextRegister >= 0) { "No Context parameter in the Play services check" }
+            method.addInstructions(
+                0,
+                """
+                    invoke-static { p$contextRegister }, $GMS_CORE_CONNECTION->getAvailability(Landroid/content/Context;)I
+                    move-result p$contextRegister
+                    return p$contextRegister
+                """,
+            )
+        }
         ServiceCheckFingerprint.methodOrNull?.returnEarly()
 
-        applicationOnCreate.method.addInstruction(
+        applicationOnCreate.method.addInstructions(
             0,
-            "invoke-static { p0 }, $GMS_CORE_CONNECTION->clearStaleTarget(Landroid/content/Context;)V",
+            """
+                invoke-static { p0 }, $GMS_CORE_CONNECTION->clearStaleTarget(Landroid/content/Context;)V
+                invoke-static { p0 }, $GMS_CORE_PROMPT->init(Landroid/content/Context;)V
+            """,
         )
 
         // Firebase computes this header itself, so GmsCore can't spoof it. Without the original
@@ -136,6 +154,12 @@ fun gmsCoreSupportPatch(
                 // Every MicroG looks for this name, whatever its own package prefix is.
                 setAttribute("android:name", "app.revanced.MICROG_PACKAGE_NAME")
                 setAttribute("android:value", GMS_CORE_PACKAGE)
+            }
+
+            application.appendChild("activity") {
+                setAttribute("android:name", GMS_CORE_MISSING_ACTIVITY)
+                setAttribute("android:exported", "false")
+                setAttribute("android:theme", "@android:style/Theme.DeviceDefault.NoActionBar")
             }
 
             // Android 11+ hides other packages unless they are declared.
