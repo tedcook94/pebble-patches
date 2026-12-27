@@ -49,11 +49,12 @@ If you patched UDisc with v1.0.x of these patches, patch it again before you uni
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/tedcook94/pebble-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0-dev.1](https://github.com/tedcook94/pebble-patches/releases/tag/v1.2.0-dev.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**UDisc**](PATCHES.md#udisc-comregasoftwareudisc) | 2 | `24.3.10`, `24.3.4` | [`com.regasoftware.udisc`](https://play.google.com/store/apps/details?id=com.regasoftware.udisc) |
+| 1 | [**PDGA Live**](PATCHES.md#pdga-live-compdgamobile) | 1 | `1.10.1` | [`com.pdga.mobile`](https://play.google.com/store/apps/details?id=com.pdga.mobile) |
+| 2 | [**UDisc**](PATCHES.md#udisc-comregasoftwareudisc) | 2 | `24.3.10`, `24.3.4` | [`com.regasoftware.udisc`](https://play.google.com/store/apps/details?id=com.regasoftware.udisc) |
 <!-- PATCHES_END -->
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
