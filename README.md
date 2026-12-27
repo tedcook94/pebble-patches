@@ -7,7 +7,7 @@ Patches that add Pebble smartwatch support to disc golf apps. Compatible with Mo
 | App | Watchapp |
 |---|---|
 | UDisc | [Scorecard for UDisc](https://apps.repebble.com/2deda7bc503a4cea914c7092) |
-| PDGA Live | Scorecard for PDGA Live |
+| PDGA Live | [Scorecard for PDGA Live](https://apps.repebble.com/b36795f1604b4f56b8e764bc) |
 
 The patches connect each app to the Pebble phone app (Core "Pebble" app or microPebble) through
 [PebbleKit Android 2](https://github.com/pebble-dev/PebbleKitAndroid2). Each app also needs its watchapp

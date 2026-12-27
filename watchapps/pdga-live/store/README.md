@@ -12,7 +12,9 @@ releases work; both watchapps use the same workflow.
 | `screenshots/<platform>_5.png` | Round summary |
 | `icon_small.png` (80×80), `icon_large.png` (144×144) | Store icons, from PDGA Live's app icon |
 
-Create the listing (from `watchapps/pdga-live`, after `pebble login`):
+Listing: https://apps.repebble.com/b36795f1604b4f56b8e764bc. The release workflow publishes later versions to it.
+
+It was created with (from `watchapps/pdga-live`, after `pebble login`):
 
 ```sh
 pebble publish --pbw build/pdga-live.pbw --name "Scorecard for PDGA Live" \
@@ -21,5 +23,3 @@ pebble publish --pbw build/pdga-live.pbw --name "Scorecard for PDGA Live" \
   --source https://github.com/tedcook94/pebble-patches \
   --screenshots store/screenshots/*.png --release-notes "$(cat store/release-notes.txt)"
 ```
-
-Then put the new app's ID in `.github/workflows/watchapp.yml`, which publishes later versions.

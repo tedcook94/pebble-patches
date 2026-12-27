@@ -35,9 +35,8 @@ jobs:
         include:
           - app: udisc
             store_app_id: 2deda7bc503a4cea914c7092
-          # Created by hand, see watchapps/pdga-live/store/README.md. Not published while the ID is empty.
           - app: pdga-live
-            store_app_id: ""
+            store_app_id: b36795f1604b4f56b8e764bc
     permissions:
       contents: write
     defaults:
@@ -79,10 +78,6 @@ jobs:
         env:
           PEBBLE_REFRESH_TOKEN: ${{ secrets.PEBBLE_REFRESH_TOKEN }}
         run: |
-          if [ -z "$STORE_APP_ID" ]; then
-            echo "::warning::$APP has no store listing yet."
-            exit 0
-          fi
           version=$(jq -r .version package.json)
           store_version=$(curl -fsS "https://appstore-api.repebble.com/api/v1/apps/id/$STORE_APP_ID" \
             | jq -r '.data[0].latest_release.version')
