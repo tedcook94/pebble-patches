@@ -26,6 +26,7 @@
 #define MSG_APP_CLOSED 4
 #define MSG_HOLE_NOTES 5
 #define MSG_MESSAGES 6
+#define MSG_CONFLICTS 7
 
 // Watch to phone message types.
 #define MSG_SET_SCORE 10

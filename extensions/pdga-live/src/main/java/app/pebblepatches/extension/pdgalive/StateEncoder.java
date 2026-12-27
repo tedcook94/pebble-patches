@@ -79,6 +79,30 @@ final class StateEncoder {
                 .putText(KEY_TEXT, text.toString());
     }
 
+    /** In hole order. The last ones that don't fit are left out. */
+    static PebbleDictionary conflicts(int roundId, JSONArray conflicts, int textLimit) throws JSONException {
+        StringBuilder text = new StringBuilder();
+        JSONArray holes = new JSONArray();
+        JSONArray playerIds = new JSONArray();
+        int size = 0;
+        for (int i = 0; i < conflicts.length(); i++) {
+            JSONObject conflict = conflicts.getJSONObject(i);
+            String record = conflict.getString("text").replace(RECORD_SEPARATOR, ' ');
+            size += record.getBytes(StandardCharsets.UTF_8).length + 1;
+            if (size > textLimit / 2) break;
+            if (i > 0) text.append(RECORD_SEPARATOR);
+            text.append(record);
+            holes.put(conflict.getInt("hole"));
+            playerIds.put(conflict.getInt("playerId"));
+        }
+        return new PebbleDictionary()
+                .putUInt8(KEY_MSG_TYPE, MSG_CONFLICTS)
+                .putInt32(KEY_ROUND_ID, roundId)
+                .putBytes(KEY_CONFLICT_HOLES, bytes(holes))
+                .putBytes(KEY_PLAYER_IDS, ints(playerIds))
+                .putText(KEY_TEXT, text.toString());
+    }
+
     private static byte[] bytes(JSONArray values) throws JSONException {
         byte[] result = new byte[values.length()];
         for (int i = 0; i < result.length; i++) result[i] = (byte) values.getInt(i);

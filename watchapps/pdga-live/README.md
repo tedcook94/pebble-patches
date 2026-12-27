@@ -14,7 +14,7 @@ Runs on every Pebble: aplite, basalt, chalk, diorite, emery, flint and gabbro.
 | Back | Previous player. On the first player, the previous hole's last player. |
 | Hold Back | Exit (the scorecard stays open on the phone) |
 | Hold Up / Hold Down | Previous / next hole |
-| Hold Select | Menu: hole rules, messages, go to hole, round summary, finish on phone, resend |
+| Hold Select | Menu: hole rules, messages, score conflicts, go to hole, round summary, finish on phone, resend |
 
 Icons next to the hole number: a page if the tournament director entered notes for the hole, an envelope for
 an unread message. `!` means that some changes haven't reached the phone.

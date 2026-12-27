@@ -43,6 +43,7 @@ final class PdgaBridge {
     private static PebblePatchesPlugin plugin;
     private static JSONObject round;
     private static JSONArray messages = new JSONArray();
+    private static JSONArray conflicts = new JSONArray();
     /**
      * Assumed at first, because the watchapp may still be open from before PDGA Live restarted. Sending to a
      * closed watchapp fails, which corrects it.
@@ -132,6 +133,8 @@ final class PdgaBridge {
         round = state.optJSONObject("round");
         JSONArray newMessages = state.optJSONArray("messages");
         messages = newMessages == null ? new JSONArray() : newMessages;
+        JSONArray newConflicts = state.optJSONArray("conflicts");
+        conflicts = newConflicts == null ? new JSONArray() : newConflicts;
 
         if (round != null) {
             RoundService.start(context);
@@ -197,7 +200,9 @@ final class PdgaBridge {
             if (round == null) {
                 pending.remove(MSG_SCORECARD);
                 pending.remove(MSG_HOLE_NOTES);
+                pending.remove(MSG_CONFLICTS);
                 lastSent.remove(MSG_SCORECARD);
+                lastSent.remove(MSG_CONFLICTS);
                 queue(MSG_NO_ROUND, type(MSG_NO_ROUND), "");
             } else {
                 pending.remove(MSG_NO_ROUND);
@@ -206,6 +211,8 @@ final class PdgaBridge {
                 String notesKey = round.getInt("id") + "#" + round.getInt("currentHole") + "#" + notes;
                 queue(MSG_SCORECARD, StateEncoder.scorecard(round), round.toString());
                 queue(MSG_HOLE_NOTES, StateEncoder.holeNotes(round, textLimit), notesKey);
+                int roundId = round.getInt("id");
+                queue(MSG_CONFLICTS, StateEncoder.conflicts(roundId, conflicts, textLimit), roundId + "#" + conflicts);
             }
             queue(MSG_MESSAGES, StateEncoder.messages(messages, textLimit), messages.toString());
         } catch (JSONException e) {

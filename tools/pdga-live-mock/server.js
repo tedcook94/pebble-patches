@@ -15,9 +15,11 @@ const toPlayer=([id,f,l,d,lay],i)=>({id,name:{first:f,last:l,labels:{full:f+' '+
 const players=P.map(toPlayer)
 const tournament={id:TID,TournID:TID,title:'Fake Test Open',league:LEAGUE?1:0,divisions:[{id:1,code:'MPO',title:'MPO'},{id:2,code:'MA3',title:'MA3'}],full_stats:false,scoring_format:FORMAT,player_grouping:null,require_checkin:0,end_date:new Date(Date.now()+864e5).toISOString().slice(0,10),director:{name:{first:'Dee',last:'Rector',labels:{full:'Dee Rector'}}},contact:{phone:'555-0100'},layouts}
 let messages=[{id:1,type:{id:'I'},message:'Welcome! Lunch is at the pavilion.',created_at:'2026-12-25 15:05:00'}]
+// Scores on the other scorekeeper's card, by player ID and hole key.
+const otherCard=new Map(), OTHER_ID=4999
 let cards=[],nextId=5000,down=false; const log=[]; const socks=new Set()
 const lr=id=>{const p=players.find(p=>p.id===id);return{ResultID:id,FirstName:p.name.first,LastName:p.name.last,Team:p.team,TeamName:null}}
-const send=(event,data)=>{for(const s of socks)for(const c of s.channels||[])if(/tournament/.test(c))s.send(JSON.stringify({event,channel:c,data:JSON.stringify(data)}))}
+const send=(event,data,channel=/tournament/)=>{for(const s of socks)for(const c of s.channels||[])if(channel.test(c))s.send(JSON.stringify({event,channel:c,data:JSON.stringify(data)}))}
 const server=http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',()=>{
  const cors={'Access-Control-Allow-Origin':q.headers.origin||'*','Access-Control-Allow-Headers':q.headers['access-control-request-headers']||'*','Access-Control-Allow-Methods':'*','Access-Control-Allow-Private-Network':'true'}
  if(q.method==='OPTIONS'){r.writeHead(204,{...cors,'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE'});return r.end()}
@@ -26,6 +28,7 @@ const server=http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',
  if(u==='/ctl/log'){return ok(log.splice(0))} if(u==='/ctl/cards')return ok(cards)
  if(u==='/ctl/down'){down=j.down;return ok(1)}
  if(u==='/ctl/message'){const x={id:Math.floor(Date.now()/1000),type:{id:j.type},message:j.text,created_at:new Date().toISOString().slice(0,19).replace('T',' ')};messages.push(x);send('LiveScoring\\Events\\MessageCreated',{message:x});return ok([...socks].flatMap(s=>s.channels))}
+ if(u==='/ctl/other'){const p=players.find(p=>p.name.first===j.player);if(!p)return ok('No such player');otherCard.set(p.id,{...otherCard.get(p.id),['H'+j.hole]:j.score});send('ScorecardScoresUpdatedEvent',{ScorecardID:OTHER_ID},/\.user\./);return ok([...otherCard])}
  if(down){return q.socket.destroy()}
  log.push(q.method+' '+u+(b?' '+b.slice(0,90):''))
  if(/throw-zones$/.test(u))return ok([])
@@ -37,7 +40,7 @@ const server=http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',
  if(m=u.match(/players\/(\d+)$/))return ok({...players.find(p=>p.id==m[1]),scorecards:cards,groups:LEAGUE?[[],[],[]]:[P.map(([id])=>({...lr(id),id,ResultRoundHistory:[{Round:1,TeeTime:'09:00:00',TeeStart:process.env.TEE||'1',CardNum:1}]}))]})
  if(/scorecards$/.test(u)&&q.method==='POST'){const c={...j,ScorecardID:nextId++,Scores:[]};cards.push(c);return ok(c)}
  if(m=u.match(/scorecards\/(\d+)\/(.+)$/)){const c=cards.find(c=>c.ScorecardID==m[1]);
-  if(m[2]==='conflicts')return ok([])
+  if(m[2]==='conflicts')return ok(c.Scores.flatMap(s=>{const id=s.LiveResult.ResultID,HoleConflicts=Object.entries(otherCard.get(id)||{}).filter(([k,v])=>s[k]&&s[k]!==v).map(([k,v])=>({HoleKey:k,HoleOrdinal:+k.slice(1),HoleLabel:k.slice(1),ConflictingScore:v}));return HoleConflicts.length?[{ScorecardID:OTHER_ID,ResultID:id,Volunteer:false,Scorekeeper:{ResultID:104,FirstName:'Dee',LastName:'Mock'},HoleConflicts}]:[]}))
   if(m[2]==='scorecard-players'){c.Scores=j.map((p,i)=>c.Scores.find(s=>s.LiveResult.ResultID===p.ResultID)||{ScoreID:nextId++,CardNum:i+1,LiveResult:lr(p.ResultID),LiveScoreThrows:[]});return ok(c.Scores)}
   if(m[2]==='scores'){j.forEach(s=>{const t=c.Scores.find(x=>x.ScoreID===s.ScoreID);Object.assign(t,s)});return ok(c.Scores)}
   if(m[2]==='submissions'){c.Submitted=true;return ok(c)}}

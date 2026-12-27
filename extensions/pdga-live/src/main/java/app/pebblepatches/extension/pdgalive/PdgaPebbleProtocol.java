@@ -41,6 +41,8 @@ final class PdgaPebbleProtocol {
     static final int KEY_TEXT_LIMIT = 26;
     /** Little-endian int32 per player or team. */
     static final int KEY_PLAYER_IDS = 27;
+    /** Hole index of each score conflict. */
+    static final int KEY_CONFLICT_HOLES = 28;
 
     // Phone to watch.
     static final int MSG_SCORECARD = 1;
@@ -49,6 +51,7 @@ final class PdgaPebbleProtocol {
     static final int MSG_APP_CLOSED = 4;
     static final int MSG_HOLE_NOTES = 5;
     static final int MSG_MESSAGES = 6;
+    static final int MSG_CONFLICTS = 7;
 
     // Watch to phone.
     static final int MSG_SET_SCORE = 10;

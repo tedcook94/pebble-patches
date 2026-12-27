@@ -9,6 +9,7 @@ tools/pdga-live-mock/start.sh chalk      # round watch
 FORMAT=D TEE=3 tools/pdga-live-mock/start.sh   # doubles, starting on hole 3
 LEAGUE=1 tools/pdga-live-mock/start.sh   # nine-hole league night, week 2
 tools/pdga-live-mock/control.sh message A "Round 2 starts at 1:30 PM."
+tools/pdga-live-mock/control.sh other Ann 4 5   # score conflict: the other scorekeeper has a 5 for Ann on hole 4
 tools/pdga-live-mock/control.sh offline  # then: online
 ```
 

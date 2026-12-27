@@ -3,6 +3,7 @@
 #include <pebble.h>
 
 #include "comm.h"
+#include "conflicts.h"
 #include "menus.h"
 #include "messages.h"
 #include "round.h"
@@ -118,8 +119,9 @@ static void draw_toast(GContext *ctx, GRect bounds) {
 static void draw_banner(GContext *ctx, GRect bounds) {
   if (!s_banner[0]) return;
   int margin = PBL_IF_ROUND_ELSE(18, 4);
-  int height = bounds.size.h / 2 + PBL_IF_ROUND_ELSE(0, 12);
-  GRect box = GRect(margin, bounds.size.h - height - PBL_IF_ROUND_ELSE(bounds.size.h / 6, 4),
+  // Four lines of text, below the header on rectangular screens.
+  int height = bounds.size.h / 2 + PBL_IF_ROUND_ELSE(0, 18);
+  GRect box = GRect(margin, bounds.size.h - height - PBL_IF_ROUND_ELSE(bounds.size.h / 6, 2),
                     bounds.size.w - 2 * margin, height);
   graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite));
   graphics_fill_rect(ctx, box, 6, GCornersAll);
@@ -128,7 +130,8 @@ static void draw_banner(GContext *ctx, GRect bounds) {
   graphics_draw_round_rect(ctx, box, 6);
   graphics_context_set_stroke_width(ctx, 1);
   graphics_context_set_text_color(ctx, GColorBlack);
-  draw_text(ctx, s_banner, s_font_title, grect_inset(box, GEdgeInsets(0, 8, 8, 8)),
+  GFont font = PBL_IF_ROUND_ELSE(IF_LARGE(s_font_title, s_font_toast), s_font_title);
+  draw_text(ctx, s_banner, font, grect_inset(box, GEdgeInsets(0, 8, 4, 8)),
             PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft));
 }
 
@@ -138,7 +141,7 @@ static void draw_banner(GContext *ctx, GRect bounds) {
 // A page with lines: the hole has notes.
 static void draw_notes_icon(GContext *ctx, GPoint origin) {
   graphics_context_set_stroke_color(ctx, GColorBlack);
-  graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite));
+  graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorYellow, GColorWhite));
   GRect page = GRect(origin.x + 1, origin.y, 13, ICON_SIZE);
   graphics_fill_rect(ctx, page, 0, GCornerNone);
   graphics_draw_rect(ctx, page);
@@ -147,29 +150,53 @@ static void draw_notes_icon(GContext *ctx, GPoint origin) {
   }
 }
 
-// An envelope: there's an unread message.
-static void draw_message_icon(GContext *ctx, GPoint origin) {
+// An envelope: there's an unread message. Its color tells how urgent, like in PDGA Live.
+static void draw_message_icon(GContext *ctx, GPoint origin, UnreadType type) {
+#if defined(PBL_COLOR)
+  GColor fill = type == UNREAD_EMERGENCY ? GColorRed : type == UNREAD_ALERT ? GColorChromeYellow : GColorDarkGray;
+  GColor flap = type == UNREAD_ALERT ? GColorBlack : GColorWhite;
+#else
+  GColor fill = type == UNREAD_INFO ? GColorWhite : GColorBlack;
+  GColor flap = type == UNREAD_INFO ? GColorBlack : GColorWhite;
+#endif
   graphics_context_set_stroke_color(ctx, GColorBlack);
-  graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorRed, GColorBlack));
+  graphics_context_set_fill_color(ctx, fill);
   GRect envelope = GRect(origin.x, origin.y + 2, ICON_SIZE, 12);
   graphics_fill_rect(ctx, envelope, 0, GCornerNone);
   graphics_draw_rect(ctx, envelope);
-  graphics_context_set_stroke_color(ctx, GColorWhite);
+  graphics_context_set_stroke_color(ctx, flap);
   GPoint middle = GPoint(envelope.origin.x + 7, envelope.origin.y + 6);
   graphics_draw_line(ctx, GPoint(envelope.origin.x + 1, envelope.origin.y + 1), middle);
   graphics_draw_line(ctx, GPoint(envelope.origin.x + ICON_SIZE - 2, envelope.origin.y + 1), middle);
 }
 
+// A warning triangle: another scorekeeper has a different score on this hole.
+static void draw_conflict_icon(GContext *ctx, GPoint origin) {
+  graphics_context_set_stroke_color(ctx, PBL_IF_COLOR_ELSE(GColorRed, GColorBlack));
+  int middle = origin.x + ICON_SIZE / 2;
+  for (int y = 0; y < ICON_SIZE; y++) {
+    graphics_draw_line(ctx, GPoint(middle - y / 2, origin.y + y), GPoint(middle + y / 2, origin.y + y));
+  }
+  graphics_context_set_fill_color(ctx, GColorWhite);
+  graphics_fill_rect(ctx, GRect(middle - 1, origin.y + 5, 2, 5), 0, GCornerNone);
+  graphics_fill_rect(ctx, GRect(middle - 1, origin.y + 12, 2, 2), 0, GCornerNone);
+}
+
 static int icons_width(void) {
-  return (g_round.has_notes[s_hole] ? ICON_SIZE + ICON_GAP : 0) + (messages_has_unread() ? ICON_SIZE + ICON_GAP : 0);
+  return (conflicts_on_hole(s_hole) + g_round.has_notes[s_hole] + (messages_unread_type() != UNREAD_NONE)) * (ICON_SIZE + ICON_GAP);
 }
 
 static void draw_icons(GContext *ctx, int x, int y) {
+  if (conflicts_on_hole(s_hole)) {
+    draw_conflict_icon(ctx, GPoint(x + ICON_GAP, y));
+    x += ICON_SIZE + ICON_GAP;
+  }
   if (g_round.has_notes[s_hole]) {
     draw_notes_icon(ctx, GPoint(x + ICON_GAP, y));
     x += ICON_SIZE + ICON_GAP;
   }
-  if (messages_has_unread()) draw_message_icon(ctx, GPoint(x + ICON_GAP, y));
+  UnreadType unread = messages_unread_type();
+  if (unread != UNREAD_NONE) draw_message_icon(ctx, GPoint(x + ICON_GAP, y), unread);
 }
 
 static void hole_title(char *buffer, size_t size) {
@@ -676,6 +703,14 @@ int hole_window_current_hole(void) {
 void hole_window_go_to_hole(int hole) {
   cancel_advance();
   if (can_leave_hole()) enter_hole(hole, true);
+}
+
+void hole_window_go_to_score(int32_t player_id, int hole) {
+  hole_window_go_to_hole(hole);
+  if (s_hole != hole) return;
+  for (int i = 0; i < g_round.player_count; i++) {
+    if (g_round.player_id[s_order[i]] == player_id) s_cursor = i;
+  }
 }
 
 // endregion

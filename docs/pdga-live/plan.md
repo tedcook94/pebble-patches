@@ -41,6 +41,17 @@ Target: PDGA Live `com.pdga.mobile` 1.10.1, an XAPK.
 - Full Stats players and confirmed scores can't be changed on the watch.
 - The watch never submits a scorecard.
 
+## Score conflicts
+
+- PDGA Live asks its server for conflicts after an upload, and when another scorekeeper's card changes. The
+  script reads that list and makes no requests of its own.
+- `MSG_CONFLICTS` has one entry per player or team and hole, up to 8. Unscored holes don't count.
+- The watch vibrates and shows a banner for each new conflict, and a red triangle on the hole while it lasts.
+  The "Score conflicts" menu item lists them and jumps to the hole.
+- A conflict clears as soon as the scores match, even offline.
+- The original Pebble has no list, because it doesn't fit in memory. For the same reason its main menu closes
+  when a submenu opens, so Back returns to the hole.
+
 ## Testing without a real event
 
 Never test against PDGA's servers. `tools/pdga-live-mock` runs a fake server with a made-up event, and builds
@@ -49,5 +60,4 @@ PDGA Live with a throwaway patch that sends all its traffic there.
 ## Open
 
 - A real round on a phone and watch.
-- Prompt to install the watchapp, store listing, and building it in `watchapp.yml`.
-- Score conflicts with other scorekeepers only show on the phone.
+- Prompt to install the watchapp, like UDisc's.

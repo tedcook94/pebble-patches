@@ -18,6 +18,7 @@ typedef struct {
   // Text is only valid during the call.
   void (*hole_notes)(int hole, const char *text);
   void (*messages)(DictionaryIterator *iter);
+  void (*conflicts)(DictionaryIterator *iter);
   // The unsent state changed (see comm_has_unsent).
   void (*status_changed)(void);
 } CommHandlers;

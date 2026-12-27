@@ -14,6 +14,8 @@
   const MAX_LAYOUTS = 6
   const MAX_NAME_LENGTH = 20
   const MAX_MESSAGES = 8
+  const MAX_CONFLICTS = 8
+  const MAX_CONFLICT_NAME_LENGTH = 14
 
   const MSG_SET_SCORE = 10
   const MSG_CHANGE_HOLE = 11
@@ -257,6 +259,50 @@
     }
   }
 
+  function scorekeeperName(conflict) {
+    if (!conflict.Scorekeeper) return 'TD'
+    if (conflict.Volunteer) return 'Volunteer'
+    const name = text(conflict.Scorekeeper.FirstName) || text(conflict.Scorekeeper.LastName) || 'Other card'
+    return [...name.replace(/\s+/g, ' ')].slice(0, MAX_CONFLICT_NAME_LENGTH).join('')
+  }
+
+  // Scores that differ from another scorekeeper's card, one entry per player or team and hole. PDGA Live
+  // refreshes its list when it uploads scores and when another card changes. Comparing with the current
+  // score clears a conflict as soon as it's corrected here, even offline.
+  function readConflicts(scorecard) {
+    const tournament = getter('tournament/getTournament')
+    const user = getter('user/getUser')
+    const layout = layoutById(tournament, user.rounds, scorecard.Round)
+    const all = getter('scorecardConflicts/getConflicts')(scorecard.ScorecardID) || []
+    if (!all.length) return []
+    const teams = teamsOf(scorecard, tournament).slice(0, MAX_PLAYERS)
+    const names = teamNames(teams).map(name => [...name].slice(0, MAX_CONFLICT_NAME_LENGTH).join(''))
+
+    return sortedHoles(layout).slice(0, MAX_HOLES).flatMap(({ordinal, title}, hole) => teams.flatMap((team, t) => {
+      const own = holeScore(scoresOf(scorecard, team), ordinal)
+      // A hole that isn't scored yet is no disagreement.
+      if (!own) return []
+      const others = new Map()
+      for (const conflict of all) {
+        if (!team.some(player => player.ResultID === conflict.ResultID)) continue
+        for (const {HoleOrdinal, ConflictingScore: score} of conflict.HoleConflicts) {
+          if (HoleOrdinal !== ordinal || !score || score === own) continue
+          if (!others.has(score)) others.set(score, new Set())
+          others.get(score).add(scorekeeperName(conflict))
+        }
+      }
+      if (!others.size) return []
+      const cards = [...others].map(([score, keepers]) =>
+        `${keepers.size > 1 ? `${keepers.size} others` : [...keepers][0]} ${score}`)
+      return [{
+        hole,
+        playerId: teamId(team),
+        // The watch splits this at the colon and the line break.
+        text: `Hole ${text(title).replace(/\n/g, ' ')}: ${names[t]}\nYou ${own}, ${cards.join(', ')}`,
+      }]
+    })).slice(0, MAX_CONFLICTS)
+  }
+
   function messageTime(date) {
     // PDGA Live sends UTC times without a time zone.
     const iso = text(date).replace(' ', 'T')
@@ -297,7 +343,12 @@
       if (key !== lastScorecardKey) lastHole = null
       const round = scorecard && readRound(scorecard)
       // Gone from the device means that it was submitted or deleted.
-      const state = {round, messages: readMessages(), finished: !scorecard && lastRound !== null}
+      const state = {
+        round,
+        conflicts: round ? readConflicts(scorecard) : [],
+        messages: readMessages(),
+        finished: !scorecard && lastRound !== null,
+      }
       lastScorecardKey = key
       const json = JSON.stringify(state)
       if (!force && json === lastStateJson) return

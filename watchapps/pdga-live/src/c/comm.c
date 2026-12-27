@@ -296,6 +296,9 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     case MSG_MESSAGES:
       s_handlers.messages(iter);
       break;
+    case MSG_CONFLICTS:
+      s_handlers.conflicts(iter);
+      break;
   }
 }
 

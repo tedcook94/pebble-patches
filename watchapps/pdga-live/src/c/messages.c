@@ -114,11 +114,16 @@ bool messages_is_unread(int index) {
   return (s_flags[index] & MESSAGE_FLAG_UNREAD) && !has_id(s_read_ids, s_ids[index]);
 }
 
-bool messages_has_unread(void) {
+UnreadType messages_unread_type(void) {
+  UnreadType most_urgent = UNREAD_NONE;
   for (int i = 0; i < s_count; i++) {
-    if (messages_is_unread(i)) return true;
+    if (!messages_is_unread(i)) continue;
+    UnreadType type = s_flags[i] & MESSAGE_FLAG_EMERGENCY ? UNREAD_EMERGENCY
+                      : s_flags[i] & MESSAGE_FLAG_ALERT   ? UNREAD_ALERT
+                                                          : UNREAD_INFO;
+    if (type > most_urgent) most_urgent = type;
   }
-  return false;
+  return most_urgent;
 }
 
 static void copy_line(char *dest, size_t size, const char *line) {

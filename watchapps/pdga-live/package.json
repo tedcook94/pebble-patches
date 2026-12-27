@@ -1,7 +1,7 @@
 {
   "name": "pdga-live-scorecard",
   "author": "tedcook94",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "keywords": [
     "pebble-app"
   ],
@@ -47,7 +47,8 @@
       "MESSAGE_IDS": 24,
       "MESSAGE_FLAGS": 25,
       "TEXT_LIMIT": 26,
-      "PLAYER_IDS": 27
+      "PLAYER_IDS": 27,
+      "CONFLICT_HOLES": 28
     },
     "companionApp": {
       "android": {
@@ -65,7 +66,15 @@
           "type": "bitmap",
           "name": "MENU_ICON",
           "file": "images/menu_icon.png",
-          "menuIcon": true
+          "menuIcon": true,
+          "targetPlatforms": ["basalt", "chalk", "diorite", "emery", "flint", "gabbro"]
+        },
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon_1bit.png",
+          "memoryFormat": "1Bit",
+          "targetPlatforms": ["aplite"]
         }
       ]
     }

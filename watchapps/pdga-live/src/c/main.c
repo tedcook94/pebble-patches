@@ -1,6 +1,7 @@
 #include <pebble.h>
 
 #include "comm.h"
+#include "conflicts.h"
 #include "hole_window.h"
 #include "messages.h"
 #include "notes.h"
@@ -17,6 +18,7 @@ int main(void) {
     .app_closed = hole_window_app_closed,
     .hole_notes = notes_received,
     .messages = messages_received,
+    .conflicts = conflicts_received,
     .status_changed = hole_window_status_changed,
   });
   app_event_loop();
