@@ -3,7 +3,7 @@ morphe-patcher = "2.9.0"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 gson = "2.15.0"
-capacitor = "7.4.3"
+capacitor = "9.2.1"
 animalsniffer = "2.0.1"
 gummy-bears = "0.16.0"
 
